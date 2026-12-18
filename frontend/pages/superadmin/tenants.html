@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Laundry (Tenants) - Super Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Manajemen Usaha Laundry (Tenants)</h4>
+                    <p class="text-muted small mb-0">Kelola akun pemilik laundry yang terdaftar dalam sistem multi-tenant.</p>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalAddTenant">
+                        <i class="fa-solid fa-circle-plus me-1"></i> Tambah Usaha Laundry Baru
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="fa-solid fa-store me-2 text-primary"></i>Daftar Tenant Terdaftar</span>
+                    <span class="badge bg-light text-secondary border" id="tenant-count-badge">Total: 0 Laundry</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">ID</th>
+                                    <th>Nama Laundry</th>
+                                    <th>Pemilik (Owner)</th>
+                                    <th>Kontak & Alamat</th>
+                                    <th>Pengguna & Order</th>
+                                    <th>Status</th>
+                                    <th class="text-center" style="width: 200px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tenants-table-body">
+                                <tr><td colspan="7" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat tenant...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Modal Tambah Tenant & Akun Pemilik -->
+<div class="modal fade" id="modalAddTenant" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form id="formAddTenant" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-store me-2 text-primary"></i>Daftarkan Usaha Laundry Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6 border-end">
+                        <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-building me-1"></i> Data Usaha Laundry</h6>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Usaha Laundry <span class="text-danger">*</span></label>
+                            <input type="text" id="add_nama_laundry" class="form-control" placeholder="Contoh: Berkah Clean Laundry" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nomor Telepon / WhatsApp</label>
+                            <input type="text" id="add_no_telp" class="form-control" placeholder="08xxxxxxxxxx">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Alamat Lokasi Usaha</label>
+                            <textarea id="add_alamat_laundry" class="form-control" rows="3" placeholder="Alamat lengkap toko..."></textarea>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-user-shield me-1"></i> Akun Pemilik (Owner Admin)</h6>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Lengkap Pemilik <span class="text-danger">*</span></label>
+                            <input type="text" id="add_owner_nama" class="form-control" placeholder="Nama pemilik laundry" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Email Login <span class="text-danger">*</span></label>
+                            <input type="email" id="add_owner_email" class="form-control" placeholder="owner@laundry.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Kata Sandi Awal <span class="text-danger">*</span></label>
+                            <input type="password" id="add_owner_password" class="form-control" placeholder="Minimal 6 karakter" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" id="btnAddTenantSubmit" class="btn btn-primary btn-sm px-4">Daftarkan Tenant</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Tenant -->
+<div class="modal fade" id="modalEditTenant" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formEditTenant" class="modal-content">
+            <input type="hidden" id="edit_tenant_id">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2 text-warning"></i>Edit Data Usaha Laundry</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Usaha Laundry <span class="text-danger">*</span></label>
+                    <input type="text" id="edit_nama_laundry" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nomor Telepon</label>
+                    <input type="text" id="edit_no_telp" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Alamat</label>
+                    <textarea id="edit_alamat_laundry" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Status Akun</label>
+                    <select id="edit_status" class="form-select" required>
+                        <option value="aktif">Aktif</option>
+                        <option value="nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let tenantsList = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = checkAuth(['super_admin']);
+    if (!user) return;
+
+    initLayout('super_tenants');
+    loadTenants();
+
+    // Form Tambah Tenant
+    document.getElementById('formAddTenant').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnAddTenantSubmit');
+        btn.disabled = true;
+
+        const body = {
+            nama_laundry: document.getElementById('add_nama_laundry').value.trim(),
+            alamat_laundry: document.getElementById('add_alamat_laundry').value.trim(),
+            no_telp: document.getElementById('add_no_telp').value.trim(),
+            owner_nama: document.getElementById('add_owner_nama').value.trim(),
+            owner_email: document.getElementById('add_owner_email').value.trim(),
+            owner_password: document.getElementById('add_owner_password').value
+        };
+
+        try {
+            const res = await api.post('/superadmin/tenants', body);
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalAddTenant')).hide();
+            document.getElementById('formAddTenant').reset();
+            loadTenants();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    // Form Edit Tenant
+    document.getElementById('formEditTenant').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit_tenant_id').value;
+        const body = {
+            nama_laundry: document.getElementById('edit_nama_laundry').value.trim(),
+            alamat_laundry: document.getElementById('edit_alamat_laundry').value.trim(),
+            no_telp: document.getElementById('edit_no_telp').value.trim(),
+            status: document.getElementById('edit_status').value
+        };
+
+        try {
+            const res = await api.put(`/superadmin/tenants/${id}`, body);
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalEditTenant')).hide();
+            loadTenants();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+});
+
+async function loadTenants() {
+    try {
+        const res = await api.get('/superadmin/tenants');
+        tenantsList = res.data;
+        document.getElementById('tenant-count-badge').textContent = `Total: ${tenantsList.length} Laundry`;
+
+        const tbody = document.getElementById('tenants-table-body');
+        if (!tenantsList || tenantsList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada tenant yang terdaftar.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = tenantsList.map(t => `
+            <tr>
+                <td class="text-muted">#${t.tenant_id}</td>
+                <td>
+                    <span class="fw-bold text-dark fs-6">${t.nama_laundry}</span>
+                    <div class="small text-muted">Terdaftar: ${formatDate(t.created_at, false)}</div>
+                </td>
+                <td>
+                    <div class="fw-semibold">${t.owner_name || '-'}</div>
+                    <small class="text-muted">${t.owner_email || '-'}</small>
+                </td>
+                <td>
+                    <div class="small"><i class="fa-solid fa-phone me-1"></i>${t.no_telp || '-'}</div>
+                    <div class="small text-muted text-truncate" style="max-width: 200px;">${t.alamat_laundry || '-'}</div>
+                </td>
+                <td>
+                    <span class="badge bg-light text-dark border">${t.total_users} User</span>
+                    <span class="badge bg-light text-primary border">${t.total_orders} Order</span>
+                </td>
+                <td>
+                    ${t.status === 'aktif' ? '<span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>Aktif</span>' : '<span class="badge bg-danger"><i class="fa-solid fa-ban me-1"></i>Nonaktif</span>'}
+                </td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                        <button onclick="toggleTenant(${t.tenant_id})" class="btn ${t.status === 'aktif' ? 'btn-outline-danger' : 'btn-outline-success'}" title="${t.status === 'aktif' ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}">
+                            <i class="fa-solid ${t.status === 'aktif' ? 'fa-toggle-on' : 'fa-toggle-off'}"></i>
+                        </button>
+                        <button onclick="openEditTenant(${t.tenant_id})" class="btn btn-outline-warning" title="Edit">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteTenant(${t.tenant_id}, '${t.nama_laundry.replace(/'/g, "\\'")}')" class="btn btn-outline-danger" title="Hapus">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (err) {
+        showAlert('Gagal memuat tenant: ' + err.message, 'danger');
+    }
+}
+
+function openEditTenant(id) {
+    const t = tenantsList.find(item => item.tenant_id === id);
+    if (!t) return;
+
+    document.getElementById('edit_tenant_id').value = t.tenant_id;
+    document.getElementById('edit_nama_laundry').value = t.nama_laundry;
+    document.getElementById('edit_no_telp').value = t.no_telp || '';
+    document.getElementById('edit_alamat_laundry').value = t.alamat_laundry || '';
+    document.getElementById('edit_status').value = t.status;
+
+    new bootstrap.Modal(document.getElementById('modalEditTenant')).show();
+}
+
+async function toggleTenant(id) {
+    try {
+        const res = await api.patch(`/superadmin/tenants/${id}/toggle`);
+        showAlert(res.message, 'success');
+        loadTenants();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+async function deleteTenant(id, name) {
+    if (!confirm(`Hapus laundry "${name}" beserta seluruh data transaksi dan karyawannya? Tindakan ini tidak dapat dibatalkan.`)) return;
+
+    try {
+        const res = await api.delete(`/superadmin/tenants/${id}`);
+        showAlert(res.message, 'success');
+        loadTenants();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+</script>
+</body>
+</html>
+

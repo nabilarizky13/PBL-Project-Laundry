@@ -1,0 +1,544 @@
+/* ===================================================================
+   Sistem Informasi Manajemen Laundry Multi-Tenant
+   Gaya Bersih Putih & Biru Segar (Terinspirasi Desain Laundry Modern)
+   =================================================================== */
+
+:root {
+    --brand-blue: #0b76d1;
+    --brand-blue-dark: #095da6;
+    --brand-blue-soft: #edf5fd;
+    --bg-page: #f5f8fc;
+    --border-soft: #e6ecf4;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    margin: 0;
+}
+
+/* Wrapper */
+.app-wrapper {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    align-items: stretch;
+}
+
+#sidebar-container {
+    flex-shrink: 0;
+    background-color: #ffffff;
+    border-right: 1px solid var(--border-soft);
+}
+
+/* Sidebar Putih Bersih & Sticky Penuh (Tidak Menggantung) */
+.sidebar {
+    width: 248px;
+    background-color: #ffffff;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    z-index: 1040;
+}
+
+@media (min-width: 992px) {
+    .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+}
+
+.sidebar .brand {
+    height: 64px;
+    padding: 0 20px;
+    color: #0f172a;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.sidebar .brand i {
+    font-size: 1.35rem;
+    color: var(--brand-blue);
+}
+
+.sidebar .sidebar-user-box {
+    margin: 12px 14px 6px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background-color: var(--brand-blue-soft);
+    border: 1px solid #dcebfa;
+    font-size: 13px;
+}
+
+.sidebar .sidebar-user-box .user-title {
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.sidebar .sidebar-user-box .user-role {
+    color: var(--brand-blue);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.sidebar .tenant-tag {
+    font-size: 11.5px;
+    color: #475569;
+    margin-top: 4px;
+    display: block;
+}
+
+.sidebar .nav {
+    padding: 6px 12px !important;
+}
+
+.sidebar .nav-section {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    padding: 14px 10px 4px;
+}
+
+.sidebar .nav-link {
+    color: #475569;
+    padding: 9px 14px;
+    margin-bottom: 3px;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar .nav-link i {
+    width: 18px;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--brand-blue);
+}
+
+.sidebar .nav-link:hover {
+    background-color: var(--brand-blue-soft);
+    color: var(--brand-blue);
+}
+
+.sidebar .nav-link.active {
+    background-color: var(--brand-blue);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(11, 118, 209, 0.25);
+}
+
+.sidebar .nav-link.active i {
+    color: #ffffff;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 14px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.btn-sidebar-logout {
+    width: 100%;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #b91c1c;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-sidebar-logout:hover {
+    background-color: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+/* Main Content */
+.main-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background-color: var(--bg-page);
+}
+
+/* Top Navbar */
+.top-navbar {
+    background-color: #ffffff;
+    height: 64px;
+    border-bottom: 1px solid var(--border-soft);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.toggle-sidebar-btn {
+    background: #ffffff;
+    border: 1px solid var(--border-soft);
+    font-size: 1rem;
+    color: var(--text-main);
+    cursor: pointer;
+    padding: 5px 10px;
+    border-radius: 8px;
+}
+
+.toggle-sidebar-btn:hover {
+    background-color: var(--brand-blue-soft);
+    color: var(--brand-blue);
+}
+
+/* Body Konten */
+.content-body {
+    padding: 22px 26px;
+    flex-grow: 1;
+}
+
+/* Banner Hero Mini di Dashboard (Sama seperti gaya referensi!) */
+.dashboard-hero {
+    border-radius: 16px;
+    background-color: #1f334d;
+    background-image: linear-gradient(115deg, rgba(16, 39, 71, 0.84) 0%, rgba(11, 118, 209, 0.68) 100%),
+                      url("/assets/images/hero-laundry.jpg");
+    background-size: cover;
+    background-position: center;
+    color: #ffffff;
+    padding: 28px 28px 68px;
+    position: relative;
+}
+
+.dashboard-hero-cards {
+    margin-top: -44px;
+    padding: 0 12px;
+    position: relative;
+    z-index: 5;
+}
+
+/* Card Bersih */
+.card {
+    background-color: #ffffff;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(15, 35, 65, 0.05);
+    margin-bottom: 18px;
+}
+
+.card-header {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 14px 20px;
+    font-weight: 700;
+    font-size: 14px;
+    border-radius: 14px 14px 0 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.card-header.bg-primary {
+    background-color: var(--brand-blue) !important;
+    color: #ffffff !important;
+}
+
+.card-body {
+    padding: 18px 20px;
+}
+
+/* Kartu Ringkasan KPI */
+.kpi-card {
+    border: 1px solid #edf2f7;
+    border-radius: 14px;
+    background-color: #ffffff;
+    box-shadow: 0 10px 26px rgba(15, 35, 65, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(11, 118, 209, 0.12);
+}
+
+.kpi-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.kpi-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+.kpi-icon-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background-color: var(--brand-blue-soft);
+    color: var(--brand-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+}
+
+/* Tabel Data Bersih */
+.table {
+    margin-bottom: 0;
+    vertical-align: middle;
+    font-size: 13.5px;
+    border-color: #f1f5f9;
+}
+
+.table thead th {
+    background-color: #f8fafd;
+    color: #475569;
+    font-weight: 700;
+    font-size: 12px;
+    white-space: nowrap;
+    border-top: none;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px 14px;
+}
+
+.table tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f5f9ff;
+}
+
+/* Warna Konsisten */
+.text-primary {
+    color: var(--brand-blue) !important;
+}
+
+.bg-primary {
+    background-color: var(--brand-blue) !important;
+}
+
+/* Status Tag Lembut & Rapi */
+.badge {
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 11.5px;
+    padding: 5px 9px;
+}
+
+.badge.bg-info {
+    background-color: #e6f1fc !important;
+    color: #0b5ed7 !important;
+}
+
+.badge.bg-primary {
+    background-color: #e6f1fc !important;
+    color: #0b76d1 !important;
+}
+
+.badge.bg-success {
+    background-color: #e7f6ec !important;
+    color: #15803d !important;
+}
+
+.badge.bg-danger {
+    background-color: #feeceb !important;
+    color: #b91c1c !important;
+}
+
+.badge.bg-warning {
+    background-color: #fef5e2 !important;
+    color: #b45309 !important;
+}
+
+.badge.bg-secondary {
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+}
+
+.badge.bg-purple {
+    background-color: #f3e8ff !important;
+    color: #6b21a8 !important;
+}
+
+.badge.bg-dark {
+    background-color: #e2e8f0 !important;
+    color: #1e293b !important;
+}
+
+.badge.bg-light {
+    background-color: #f8fafc !important;
+    color: #475569 !important;
+    border-color: #e2e8f0 !important;
+}
+
+#sidebar-notif-badge.bg-danger,
+#navbar-notif-badge.bg-danger,
+#badge-unpaid-count.bg-danger {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+/* Form & Tombol */
+.form-control,
+.form-select,
+.input-group-text {
+    border-radius: 8px;
+    font-size: 13.5px;
+    border-color: #dbe3ee;
+}
+
+.btn {
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--brand-blue);
+    box-shadow: 0 0 0 0.16rem rgba(11, 118, 209, 0.15);
+}
+
+.btn-primary {
+    background-color: var(--brand-blue);
+    border-color: var(--brand-blue);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--brand-blue-dark);
+    border-color: var(--brand-blue-dark);
+}
+
+.btn-outline-primary {
+    color: var(--brand-blue);
+    border-color: var(--brand-blue);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--brand-blue);
+    border-color: var(--brand-blue);
+    color: #ffffff;
+}
+
+.modal-content {
+    border-radius: 14px;
+    border: 1px solid var(--border-soft);
+}
+
+.modal-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 15px 20px;
+}
+
+.modal-footer {
+    background-color: #f8fafd;
+    border-top: 1px solid #f1f5f9;
+    padding: 12px 20px;
+}
+
+.alert {
+    border-radius: 10px;
+    font-size: 13.5px;
+}
+
+.nav-pills .nav-link {
+    border-radius: 50px;
+}
+
+.nav-pills .nav-link.active {
+    background-color: var(--brand-blue);
+}
+
+/* Mobile Sidebar Overlay */
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(15, 23, 42, 0.45);
+    z-index: 1035;
+}
+
+@media (max-width: 991.98px) {
+    #sidebar-container {
+        width: 0;
+        border-right: none;
+    }
+    .sidebar {
+        position: fixed;
+        left: -248px;
+        top: 0;
+        bottom: 0;
+        height: 100vh;
+        overflow-y: auto;
+        transition: left 0.2s ease;
+    }
+    .sidebar.show {
+        left: 0;
+    }
+    .sidebar-overlay.show {
+        display: block;
+    }
+}
+
+/* Cetak Nota */
+@media print {
+    .sidebar, .top-navbar, .btn, .no-print, .alert {
+        display: none !important;
+    }
+    body, .main-content, .content-body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    .print-container {
+        width: 100% !important;
+        max-width: 320px !important;
+        margin: 0 auto !important;
+        font-family: 'Courier New', Courier, monospace !important;
+        font-size: 12px !important;
+    }
+}

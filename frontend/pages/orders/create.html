@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buat Pesanan Laundry Baru - Multi-Tenant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Transaksi Pesanan Baru</h4>
+                    <p class="text-muted small mb-0">Input data cucian pelanggan, hitung timbangan/satuan, dan proses pembayaran kasir.</p>
+                </div>
+                <div>
+                    <a href="/pages/orders/index.html" class="btn btn-outline-secondary btn-sm">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Kembali ke Daftar Pesanan
+                    </a>
+                </div>
+            </div>
+
+            <form id="formOrder">
+                <div class="row g-4">
+                    <!-- Kolom Kiri: Pelanggan & Pembayaran -->
+                    <div class="col-12 col-lg-4">
+                        <div class="card mb-4">
+                            <div class="card-header bg-white">
+                                <span class="fw-bold"><i class="fa-solid fa-user text-primary me-2"></i>1. Data Pelanggan</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Nomor / Kode Order</label>
+                                    <input type="text" id="order_code" class="form-control bg-light fw-bold text-primary" readonly value="...">
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label small fw-semibold mb-0">Pilih Pelanggan <span class="text-danger">*</span></label>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#modalQuickAddCustomer">
+                                            + Pelanggan Baru
+                                        </button>
+                                    </div>
+                                    <select id="customer_id" class="form-select" required>
+                                        <option value="">-- Pilih Nama Pelanggan --</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Tanggal Masuk <span class="text-danger">*</span></label>
+                                    <input type="datetime-local" id="tanggal_masuk" class="form-control" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Estimasi Tanggal Selesai <span class="text-danger">*</span></label>
+                                    <input type="datetime-local" id="tanggal_selesai" class="form-control" required>
+                                </div>
+
+                                <div class="mb-0">
+                                    <label class="form-label small fw-semibold">Catatan Khusus Pelanggan</label>
+                                    <textarea id="catatan" class="form-control" rows="2" placeholder="Contoh: Pisahkan pakaian putih, parfum lavender..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Opsi Pembayaran -->
+                        <div class="card">
+                            <div class="card-header bg-white">
+                                <span class="fw-bold"><i class="fa-solid fa-credit-card text-success me-2"></i>2. Status & Pembayaran</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Opsi Pembayaran</label>
+                                    <select id="payment_choice" class="form-select" onchange="togglePaymentFields()">
+                                        <option value="later">Bayar Nanti (Belum Lunas)</option>
+                                        <option value="now" selected>Bayar Sekarang (Lunas)</option>
+                                    </select>
+                                </div>
+
+                                <div id="payment_details_box">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Metode Pembayaran</label>
+                                        <select id="metode_bayar" class="form-select">
+                                            <option value="Tunai">Tunai (Cash)</option>
+                                            <option value="QRIS">QRIS</option>
+                                            <option value="Transfer">Transfer Bank</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Jumlah Uang Diterima (Rp)</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light">Rp</span>
+                                            <input type="number" id="jumlah_bayar" class="form-control" min="0" step="500" placeholder="0" oninput="calculateChange()">
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-0">
+                                        <label class="form-label small fw-semibold">Kembalian</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light">Rp</span>
+                                            <input type="text" id="kembalian_display" class="form-control bg-light fw-bold text-success" value="0" readonly>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Rincian Item Cucian -->
+                    <div class="col-12 col-lg-8">
+                        <div class="card">
+                            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                                <span class="fw-bold"><i class="fa-solid fa-cart-shopping text-primary me-2"></i>3. Rincian Item Cucian</span>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="addItemRow()">
+                                    <i class="fa-solid fa-plus me-1"></i> Tambah Item Layanan
+                                </button>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered align-middle mb-0" id="itemsTable">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="min-width: 220px;">Layanan Laundry</th>
+                                                <th style="width: 140px;">Jumlah / Berat</th>
+                                                <th style="width: 140px;">Tarif Satuan</th>
+                                                <th style="width: 150px;">Subtotal</th>
+                                                <th>Keterangan Item</th>
+                                                <th style="width: 50px;" class="text-center">#</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="itemsBody">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-light p-3">
+                                <div class="row align-items-center">
+                                    <div class="col-md-6 text-muted small">
+                                        <i class="fa-solid fa-circle-info me-1"></i> Harga subtotal dan total biaya dihitung secara otomatis saat Anda mengubah kuantitas atau memilih jenis layanan.
+                                    </div>
+                                    <div class="col-md-6 text-md-end mt-2 mt-md-0">
+                                        <span class="fs-6 text-muted me-2">Total Tagihan:</span>
+                                        <span class="fs-4 fw-bold text-primary" id="total_biaya_display">Rp 0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Aksi Simpan -->
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <a href="/pages/orders/index.html" class="btn btn-outline-secondary px-4">Batal</a>
+                            <button type="button" onclick="submitOrder('save_only')" id="btnSaveOnly" class="btn btn-secondary px-4">
+                                <i class="fa-solid fa-check me-1"></i> Simpan Pesanan
+                            </button>
+                            <button type="button" onclick="submitOrder('save_print')" id="btnSavePrint" class="btn btn-primary px-4 fw-semibold">
+                                <i class="fa-solid fa-print me-1"></i> Simpan & Cetak Nota
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+        </div>
+    </main>
+</div>
+
+<!-- Modal Quick Add Customer -->
+<div class="modal fade" id="modalQuickAddCustomer" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formQuickCustomer" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus text-primary me-2"></i>Tambah Pelanggan Cepat</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Lengkap <span class="text-danger">*</span></label>
+                    <input type="text" id="quick_nama" class="form-control" required placeholder="Nama pelanggan">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nomor WhatsApp / Telp <span class="text-danger">*</span></label>
+                    <input type="text" id="quick_telp" class="form-control" required placeholder="08xxxxxxxxxx">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Alamat</label>
+                    <textarea id="quick_alamat" class="form-control" rows="2" placeholder="Alamat domisili / rumah"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan & Pilih</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let availableServices = [];
+let availableCustomers = [];
+let rowCount = 0;
+let currentGrandTotal = 0;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = checkAuth(['tenant_admin', 'pegawai']);
+    if (!user) return;
+
+    initLayout('orders');
+
+    // Set Default Dates
+    const now = new Date();
+    const isoNow = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    document.getElementById('tanggal_masuk').value = isoNow;
+
+    const twoDaysLater = new Date(now.getTime() + 48 * 60 * 60 * 1000 - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    document.getElementById('tanggal_selesai').value = twoDaysLater;
+
+    // Load initial data
+    await loadInitialData();
+
+    // Quick Customer Form
+    document.getElementById('formQuickCustomer').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nama = document.getElementById('quick_nama').value.trim();
+        const no_telp = document.getElementById('quick_telp').value.trim();
+        const alamat = document.getElementById('quick_alamat').value.trim();
+
+        try {
+            const res = await api.post('/customers', { nama, no_telp, alamat });
+            bootstrap.Modal.getInstance(document.getElementById('modalQuickAddCustomer')).hide();
+            document.getElementById('formQuickCustomer').reset();
+
+            // Reload customers and auto-select
+            await loadCustomersDropdown(res.customerId);
+            showAlert(`Pelanggan ${nama} berhasil ditambahkan dan dipilih.`, 'success');
+        } catch (err) {
+            alert('Gagal menambah pelanggan: ' + err.message);
+        }
+    });
+});
+
+async function loadInitialData() {
+    try {
+        // 1. Kode Order
+        const codeRes = await api.get('/orders/next-code');
+        document.getElementById('order_code').value = codeRes.kode_order;
+
+        // 2. Customers
+        await loadCustomersDropdown();
+
+        // 3. Services
+        const srvRes = await api.get('/services');
+        availableServices = srvRes.data;
+
+        // Tambah baris item pertama
+        addItemRow();
+        togglePaymentFields();
+
+    } catch (err) {
+        showAlert('Gagal memuat data formulir: ' + err.message, 'danger');
+    }
+}
+
+async function loadCustomersDropdown(selectedId = null) {
+    const custRes = await api.get('/customers');
+    availableCustomers = custRes.data;
+
+    const select = document.getElementById('customer_id');
+    select.innerHTML = '<option value="">-- Pilih Nama Pelanggan --</option>' + availableCustomers.map(c => `
+        <option value="${c.customer_id}" ${selectedId && c.customer_id === selectedId ? 'selected' : ''}>
+            ${c.nama} (${c.no_telp})
+        </option>
+    `).join('');
+}
+
+function addItemRow() {
+    rowCount++;
+    const tbody = document.getElementById('itemsBody');
+    const tr = document.createElement('tr');
+    tr.id = 'row_' + rowCount;
+
+    let serviceOptions = '<option value="">-- Pilih Layanan --</option>';
+    availableServices.forEach(s => {
+        serviceOptions += `<option value="${s.service_id}" data-price="${s.harga_per_satuan}" data-unit="${s.satuan}" data-hours="${s.estimasi_waktu_jam}">
+            ${s.nama_layanan} - ${formatRupiah(s.harga_per_satuan)}/${s.satuan}
+        </option>`;
+    });
+
+    tr.innerHTML = `
+        <td>
+            <select class="form-select form-select-sm service-select" onchange="onServiceChange(${rowCount})" required>
+                ${serviceOptions}
+            </select>
+        </td>
+        <td>
+            <div class="input-group input-group-sm">
+                <input type="number" step="0.1" min="0.1" id="qty_${rowCount}" class="form-control" value="1" oninput="calculateRow(${rowCount})" required>
+                <span class="input-group-text unit-badge" id="unit_${rowCount}">kg</span>
+            </div>
+        </td>
+        <td>
+            <input type="text" id="price_display_${rowCount}" class="form-control form-control-sm bg-light" readonly value="Rp 0">
+        </td>
+        <td>
+            <input type="text" id="subtotal_display_${rowCount}" class="form-control form-control-sm bg-light fw-semibold text-primary" readonly value="Rp 0">
+        </td>
+        <td>
+            <input type="text" id="note_${rowCount}" class="form-control form-control-sm" placeholder="Catatan item (opsional)">
+        </td>
+        <td class="text-center">
+            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeRow(${rowCount})" title="Hapus Item">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+
+    if (availableServices.length > 0 && tbody.children.length === 1) {
+        const sel = tr.querySelector('.service-select');
+        sel.selectedIndex = 1;
+        onServiceChange(rowCount);
+    }
+}
+
+function removeRow(id) {
+    const tbody = document.getElementById('itemsBody');
+    if (tbody.children.length > 1) {
+        document.getElementById('row_' + id).remove();
+        calculateGrandTotal();
+    } else {
+        alert('Minimal harus ada 1 item layanan dalam transaksi pesanan.');
+    }
+}
+
+function onServiceChange(id) {
+    const row = document.getElementById('row_' + id);
+    const select = row.querySelector('.service-select');
+    const opt = select.options[select.selectedIndex];
+
+    if (opt && opt.value) {
+        const price = parseFloat(opt.getAttribute('data-price')) || 0;
+        const unit = opt.getAttribute('data-unit') || 'kg';
+
+        document.getElementById('price_display_' + id).value = formatRupiah(price);
+        document.getElementById('unit_' + id).textContent = unit;
+        calculateRow(id);
+    } else {
+        document.getElementById('price_display_' + id).value = 'Rp 0';
+        document.getElementById('subtotal_display_' + id).value = 'Rp 0';
+        calculateGrandTotal();
+    }
+}
+
+function calculateRow(id) {
+    const row = document.getElementById('row_' + id);
+    const select = row.querySelector('.service-select');
+    const opt = select.options[select.selectedIndex];
+    const price = opt ? (parseFloat(opt.getAttribute('data-price')) || 0) : 0;
+    const qty = parseFloat(document.getElementById('qty_' + id).value) || 0;
+
+    const subtotal = Math.round(qty * price);
+    document.getElementById('subtotal_display_' + id).value = formatRupiah(subtotal);
+
+    calculateGrandTotal();
+}
+
+function calculateGrandTotal() {
+    currentGrandTotal = 0;
+    const tbody = document.getElementById('itemsBody');
+    const rows = tbody.querySelectorAll('tr');
+
+    rows.forEach(r => {
+        const id = r.id.split('_')[1];
+        const select = r.querySelector('.service-select');
+        const opt = select.options[select.selectedIndex];
+        const price = opt ? (parseFloat(opt.getAttribute('data-price')) || 0) : 0;
+        const qty = parseFloat(document.getElementById('qty_' + id).value) || 0;
+        currentGrandTotal += Math.round(qty * price);
+    });
+
+    document.getElementById('total_biaya_display').textContent = formatRupiah(currentGrandTotal);
+
+    const choice = document.getElementById('payment_choice').value;
+    if (choice === 'now') {
+        document.getElementById('jumlah_bayar').value = currentGrandTotal;
+        calculateChange();
+    }
+}
+
+function togglePaymentFields() {
+    const choice = document.getElementById('payment_choice').value;
+    const box = document.getElementById('payment_details_box');
+
+    if (choice === 'now') {
+        box.style.display = 'block';
+        document.getElementById('jumlah_bayar').value = currentGrandTotal;
+        calculateChange();
+    } else {
+        box.style.display = 'none';
+        document.getElementById('jumlah_bayar').value = 0;
+        document.getElementById('kembalian_display').value = '0';
+    }
+}
+
+function calculateChange() {
+    const bayar = parseFloat(document.getElementById('jumlah_bayar').value) || 0;
+    const kembalian = Math.max(0, bayar - currentGrandTotal);
+    document.getElementById('kembalian_display').value = formatRupiah(kembalian);
+}
+
+async function submitOrder(actionType) {
+    const customer_id = document.getElementById('customer_id').value;
+    if (!customer_id) {
+        alert('Silakan pilih nama pelanggan terlebih dahulu.');
+        return;
+    }
+
+    const items = [];
+    const rows = document.getElementById('itemsBody').querySelectorAll('tr');
+    rows.forEach(r => {
+        const id = r.id.split('_')[1];
+        const service_id = r.querySelector('.service-select').value;
+        const jumlah = document.getElementById('qty_' + id).value;
+        const catatan_khusus = document.getElementById('note_' + id).value;
+
+        if (service_id && jumlah > 0) {
+            items.push({ service_id, jumlah, catatan_khusus });
+        }
+    });
+
+    if (items.length === 0) {
+        alert('Minimal harus memilih 1 layanan cucian yang valid.');
+        return;
+    }
+
+    const payment_choice = document.getElementById('payment_choice').value;
+    const jumlah_bayar = parseFloat(document.getElementById('jumlah_bayar').value) || 0;
+
+    if (payment_choice === 'now' && jumlah_bayar < currentGrandTotal) {
+        alert(`Jumlah uang bayar tidak boleh kurang dari total tagihan (${formatRupiah(currentGrandTotal)}).`);
+        return;
+    }
+
+    const body = {
+        customer_id,
+        tanggal_masuk: document.getElementById('tanggal_masuk').value,
+        tanggal_selesai: document.getElementById('tanggal_selesai').value,
+        catatan: document.getElementById('catatan').value,
+        items,
+        payment_choice,
+        metode_bayar: document.getElementById('metode_bayar').value,
+        jumlah_bayar,
+        kembalian: Math.max(0, jumlah_bayar - currentGrandTotal)
+    };
+
+    const btn1 = document.getElementById('btnSaveOnly');
+    const btn2 = document.getElementById('btnSavePrint');
+    btn1.disabled = true;
+    btn2.disabled = true;
+
+    try {
+        const res = await api.post('/orders', body);
+        showAlert(res.message, 'success');
+
+        if (actionType === 'save_print') {
+            window.location.href = `/pages/orders/print.html?id=${res.orderId}&print=1`;
+        } else {
+            window.location.href = `/pages/orders/detail.html?id=${res.orderId}`;
+        }
+    } catch (err) {
+        showAlert('Gagal menyimpan pesanan: ' + err.message, 'danger');
+        btn1.disabled = false;
+        btn2.disabled = false;
+    }
+}
+</script>
+</body>
+</html>
+

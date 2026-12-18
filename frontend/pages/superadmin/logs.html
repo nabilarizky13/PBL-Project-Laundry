@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Aktivitas Sistem - Super Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Log Aktivitas Sistem</h5>
+                    <p class="text-muted small mb-0">Catatan riwayat login, transaksi, dan aktivitas pengguna.</p>
+                </div>
+            </div>
+
+            <!-- Filter Box -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <form id="filterForm" class="row g-2 align-items-end">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold text-muted">Cari Aktivitas / User</label>
+                            <input type="text" id="filter_search" class="form-control form-control-sm" placeholder="Aktivitas, user, keterangan...">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-muted">Tenant Laundry</label>
+                            <select id="filter_tenant" class="form-select form-select-sm">
+                                <option value="">-- Semua Tenant --</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold text-muted">Tanggal</label>
+                            <input type="date" id="filter_date" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12 col-md-2 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                            <button type="button" onclick="resetFilter()" class="btn btn-outline-secondary btn-sm" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="fa-solid fa-clock-rotate-left me-2 text-secondary"></i>Riwayat Aktivitas (150 Terbaru)</span>
+                    <span class="text-muted small" id="log-count-badge">0 Catatan</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;">ID</th>
+                                    <th style="width: 170px;">Waktu</th>
+                                    <th style="width: 180px;">Laundry / Tenant</th>
+                                    <th style="width: 170px;">Pengguna</th>
+                                    <th style="width: 170px;">Aktivitas</th>
+                                    <th>Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body">
+                                <tr><td colspan="6" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat log aktivitas...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = checkAuth(['super_admin']);
+    if (!user) return;
+
+    initLayout('super_logs');
+    await loadTenantsFilter();
+    loadLogs();
+
+    document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadLogs();
+    });
+});
+
+async function loadTenantsFilter() {
+    try {
+        const res = await api.get('/superadmin/tenants');
+        const sel = document.getElementById('filter_tenant');
+        sel.innerHTML = '<option value="">-- Semua Tenant --</option>' + res.data.map(t => `<option value="${t.tenant_id}">${escapeHtml(t.nama_laundry)}</option>`).join('');
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadLogs() {
+    try {
+        const search = document.getElementById('filter_search').value.trim();
+        const tenant_id = document.getElementById('filter_tenant').value;
+        const date = document.getElementById('filter_date').value;
+
+        let query = '';
+        if (search) query += `&search=${encodeURIComponent(search)}`;
+        if (tenant_id) query += `&tenant_id=${encodeURIComponent(tenant_id)}`;
+        if (date) query += `&date=${encodeURIComponent(date)}`;
+
+        const res = await api.get(`/superadmin/logs?${query}`);
+        const logs = res.data;
+        document.getElementById('log-count-badge').textContent = `${logs.length} Catatan`;
+
+        const tbody = document.getElementById('logs-table-body');
+        if (!logs || logs.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Tidak ada catatan log aktivitas yang cocok.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = logs.map(lg => `
+            <tr>
+                <td class="text-muted text-nowrap">${lg.log_id}</td>
+                <td class="text-nowrap small">${formatDate(lg.created_at, true)}</td>
+                <td>
+                    ${lg.nama_laundry ? `<span class="fw-medium text-dark">${escapeHtml(lg.nama_laundry)}</span>` : '<span class="text-muted">System Global</span>'}
+                </td>
+                <td>
+                    <div class="fw-semibold text-dark">${escapeHtml(lg.nama_user || 'System')}</div>
+                    <div class="text-muted" style="font-size: 12px;">${escapeHtml(lg.role_user || '-')}</div>
+                </td>
+                <td class="text-nowrap">
+                    <span class="badge bg-light border">${escapeHtml(lg.aktivitas)}</span>
+                </td>
+                <td class="small text-dark">${escapeHtml(lg.deskripsi || '-')}</td>
+            </tr>
+        `).join('');
+
+    } catch (err) {
+        showAlert('Gagal memuat log: ' + err.message, 'danger');
+    }
+}
+
+function resetFilter() {
+    document.getElementById('filter_search').value = '';
+    document.getElementById('filter_tenant').value = '';
+    document.getElementById('filter_date').value = '';
+    loadLogs();
+}
+</script>
+</body>
+</html>

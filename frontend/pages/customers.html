@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pelanggan - Multi-Tenant Laundry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Data Pelanggan Laundry</h4>
+                    <p class="text-muted small mb-0">Kelola informasi kontak dan riwayat transaksi cucian pelanggan.</p>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalAddCustomer">
+                        <i class="fa-solid fa-user-plus me-1"></i> Tambah Pelanggan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu Riwayat Transaksi Pelanggan (Jika Diklik) -->
+            <div id="history-card" class="card mb-4 border-primary d-none">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <span><i class="fa-solid fa-clock-rotate-left me-2"></i>Riwayat Transaksi: <strong id="hist-customer-name">-</strong></span>
+                    <button type="button" onclick="closeHistory()" class="btn btn-sm btn-light py-0"><i class="fa-solid fa-xmark"></i> Tutup</button>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Nomor Telepon / WhatsApp:</small>
+                            <strong id="hist-customer-phone">-</strong>
+                        </div>
+                        <div class="col-md-8">
+                            <small class="text-muted d-block">Alamat Domisili:</small>
+                            <span id="hist-customer-address">-</span>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold border-bottom pb-2">Daftar Transaksi Pesanan:</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Kode Order</th>
+                                    <th>Tgl Masuk</th>
+                                    <th>Status Cucian</th>
+                                    <th>Status Bayar</th>
+                                    <th>Total Biaya</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hist-orders-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-white">
+                    <form id="searchForm" class="row g-2 align-items-center w-100 m-0">
+                        <div class="col-12 col-md-5 p-0">
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="searchInput" class="form-control" placeholder="Cari nama, no. telp, alamat...">
+                                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Cari</button>
+                                <button type="button" onclick="resetSearch()" class="btn btn-outline-secondary"><i class="fa-solid fa-rotate-left"></i></button>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-7 text-md-end p-0 mt-2 mt-md-0">
+                            <span class="text-muted small" id="customer-count-badge">Total: 0 Pelanggan</span>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">No</th>
+                                    <th>Nama Pelanggan</th>
+                                    <th>No. Telepon / WA</th>
+                                    <th>Alamat</th>
+                                    <th>Total Order</th>
+                                    <th>Total Belanja</th>
+                                    <th class="text-center" style="width: 160px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-table-body">
+                                <tr><td colspan="7" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat pelanggan...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Modal Tambah Pelanggan -->
+<div class="modal fade" id="modalAddCustomer" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formAddCustomer" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus me-2 text-primary"></i>Tambah Pelanggan Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Lengkap Pelanggan <span class="text-danger">*</span></label>
+                    <input type="text" id="add_cust_nama" class="form-control" placeholder="Contoh: Budi Santoso" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nomor Telepon / WhatsApp <span class="text-danger">*</span></label>
+                    <input type="text" id="add_cust_telp" class="form-control" placeholder="Contoh: 081234567890" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Alamat</label>
+                    <textarea id="add_cust_alamat" class="form-control" rows="3" placeholder="Alamat domisili / kost..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan Pelanggan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Pelanggan -->
+<div class="modal fade" id="modalEditCustomer" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formEditCustomer" class="modal-content">
+            <input type="hidden" id="edit_cust_id">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-pen me-2 text-warning"></i>Edit Data Pelanggan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Lengkap Pelanggan <span class="text-danger">*</span></label>
+                    <input type="text" id="edit_cust_nama" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nomor Telepon / WhatsApp <span class="text-danger">*</span></label>
+                    <input type="text" id="edit_cust_telp" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Alamat</label>
+                    <textarea id="edit_cust_alamat" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let customersList = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = checkAuth(['tenant_admin', 'pegawai']);
+    if (!user) return;
+
+    initLayout('customers');
+    loadCustomers();
+
+    document.getElementById('searchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadCustomers();
+    });
+
+    document.getElementById('formAddCustomer').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = {
+            nama: document.getElementById('add_cust_nama').value.trim(),
+            no_telp: document.getElementById('add_cust_telp').value.trim(),
+            alamat: document.getElementById('add_cust_alamat').value.trim()
+        };
+
+        try {
+            const res = await api.post('/customers', body);
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalAddCustomer')).hide();
+            document.getElementById('formAddCustomer').reset();
+            loadCustomers();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('formEditCustomer').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit_cust_id').value;
+        const body = {
+            nama: document.getElementById('edit_cust_nama').value.trim(),
+            no_telp: document.getElementById('edit_cust_telp').value.trim(),
+            alamat: document.getElementById('edit_cust_alamat').value.trim()
+        };
+
+        try {
+            const res = await api.put(`/customers/${id}`, body);
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalEditCustomer')).hide();
+            loadCustomers();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+});
+
+async function loadCustomers() {
+    try {
+        const search = document.getElementById('searchInput').value.trim();
+        const res = await api.get(`/customers?search=${encodeURIComponent(search)}`);
+        customersList = res.data;
+        document.getElementById('customer-count-badge').textContent = `Total: ${customersList.length} Pelanggan`;
+
+        const tbody = document.getElementById('customers-table-body');
+        if (!customersList || customersList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted"><i class="fa-solid fa-users display-6 d-block mb-2 text-secondary"></i>Tidak ada data pelanggan ditemukan.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = customersList.map((c, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>
+                    <div class="fw-bold text-dark">${c.nama}</div>
+                    <small class="text-muted">Terdaftar: ${formatDate(c.created_at, false)}</small>
+                </td>
+                <td>
+                    <a href="https://wa.me/${c.no_telp.replace(/[^0-9]/g, '')}" target="_blank" class="text-decoration-none text-success">
+                        <i class="fa-brands fa-whatsapp me-1"></i>${c.no_telp}
+                    </a>
+                </td>
+                <td>${c.alamat || '-'}</td>
+                <td><span class="badge bg-light text-dark border">${c.total_order} Pesanan</span></td>
+                <td class="fw-semibold text-primary">${formatRupiah(c.total_belanja)}</td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                        <button onclick="viewCustomerHistory(${c.customer_id})" class="btn btn-outline-info" title="Riwayat Transaksi">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </button>
+                        <button onclick="openEditCustomer(${c.customer_id})" class="btn btn-outline-warning" title="Edit Data">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteCustomer(${c.customer_id}, '${c.nama.replace(/'/g, "\\'")}')" class="btn btn-outline-danger" title="Hapus">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (err) {
+        showAlert('Gagal memuat pelanggan: ' + err.message, 'danger');
+    }
+}
+
+async function viewCustomerHistory(id) {
+    try {
+        const res = await api.get(`/customers/${id}`);
+        const { customer, orders } = res.data;
+
+        document.getElementById('hist-customer-name').textContent = customer.nama;
+        document.getElementById('hist-customer-phone').textContent = customer.no_telp;
+        document.getElementById('hist-customer-address').textContent = customer.alamat || '-';
+
+        const tbody = document.getElementById('hist-orders-body');
+        if (!orders || orders.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">Pelanggan ini belum memiliki riwayat pesanan.</td></tr>';
+        } else {
+            tbody.innerHTML = orders.map(ord => `
+                <tr>
+                    <td><strong>${ord.kode_order}</strong></td>
+                    <td>${formatDate(ord.tanggal_masuk)}</td>
+                    <td>${getOrderStatusBadge(ord.status_pesanan)}</td>
+                    <td>${getPaymentStatusBadge(ord.status_pembayaran)}</td>
+                    <td class="fw-bold">${formatRupiah(ord.total_biaya)}</td>
+                    <td>
+                        <a href="/pages/orders/detail.html?id=${ord.order_id}" class="btn btn-xs btn-outline-primary btn-sm py-0">Detail</a>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('history-card').classList.remove('d-none');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+function closeHistory() {
+    document.getElementById('history-card').classList.add('d-none');
+}
+
+function openEditCustomer(id) {
+    const c = customersList.find(item => item.customer_id === id);
+    if (!c) return;
+
+    document.getElementById('edit_cust_id').value = c.customer_id;
+    document.getElementById('edit_cust_nama').value = c.nama;
+    document.getElementById('edit_cust_telp').value = c.no_telp;
+    document.getElementById('edit_cust_alamat').value = c.alamat || '';
+
+    new bootstrap.Modal(document.getElementById('modalEditCustomer')).show();
+}
+
+async function deleteCustomer(id, name) {
+    if (!confirm(`Hapus pelanggan "${name}"?`)) return;
+
+    try {
+        const res = await api.delete(`/customers/${id}`);
+        showAlert(res.message, 'success');
+        loadCustomers();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+function resetSearch() {
+    document.getElementById('searchInput').value = '';
+    loadCustomers();
+}
+</script>
+</body>
+</html>
+

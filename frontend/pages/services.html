@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layanan & Tarif Laundry - Multi-Tenant Laundry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Daftar Layanan & Tarif Laundry</h4>
+                    <p class="text-muted small mb-0">Kelola harga per kilogram atau per satuan, serta estimasi durasi pengerjaan cucian.</p>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalAddService">
+                        <i class="fa-solid fa-circle-plus me-1"></i> Tambah Layanan Baru
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="fa-solid fa-list-check me-2 text-primary"></i>Daftar Layanan Aktif</span>
+                    <span class="badge bg-light text-secondary border" id="service-count-badge">Total: 0 Layanan</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">No</th>
+                                    <th>Nama Layanan</th>
+                                    <th>Kategori</th>
+                                    <th>Satuan</th>
+                                    <th>Harga / Tarif</th>
+                                    <th>Estimasi Pengerjaan</th>
+                                    <th class="text-center" style="width: 140px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="services-table-body">
+                                <tr><td colspan="7" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat layanan...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Modal Tambah Layanan -->
+<div class="modal fade" id="modalAddService" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formAddService" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-circle-plus me-2 text-primary"></i>Tambah Layanan Laundry</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kategori <span class="text-danger">*</span></label>
+                    <select id="add_srv_category" class="form-select" required>
+                        <option value="">-- Pilih Kategori --</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Layanan <span class="text-danger">*</span></label>
+                    <input type="text" id="add_srv_nama" class="form-control" placeholder="Contoh: Cuci Komplit Reguler" required>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Satuan <span class="text-danger">*</span></label>
+                        <select id="add_srv_satuan" class="form-select" required>
+                            <option value="kg">Kilogram (kg)</option>
+                            <option value="pcs">Pcs / Potong</option>
+                            <option value="meter">Meter</option>
+                            <option value="pasang">Pasang</option>
+                            <option value="lembar">Lembar</option>
+                        </select>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Estimasi (Jam) <span class="text-danger">*</span></label>
+                        <input type="number" id="add_srv_jam" class="form-control" value="48" min="1" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Harga Per Satuan (Rp) <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light">Rp</span>
+                        <input type="number" id="add_srv_harga" class="form-control" placeholder="7000" min="0" step="500" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan Layanan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Layanan -->
+<div class="modal fade" id="modalEditService" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formEditService" class="modal-content">
+            <input type="hidden" id="edit_srv_id">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2 text-warning"></i>Edit Layanan Laundry</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kategori <span class="text-danger">*</span></label>
+                    <select id="edit_srv_category" class="form-select" required>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Layanan <span class="text-danger">*</span></label>
+                    <input type="text" id="edit_srv_nama" class="form-control" required>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Satuan <span class="text-danger">*</span></label>
+                        <select id="edit_srv_satuan" class="form-select" required>
+                            <option value="kg">Kilogram (kg)</option>
+                            <option value="pcs">Pcs / Potong</option>
+                            <option value="meter">Meter</option>
+                            <option value="pasang">Pasang</option>
+                            <option value="lembar">Lembar</option>
+                        </select>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Estimasi (Jam) <span class="text-danger">*</span></label>
+                        <input type="number" id="edit_srv_jam" class="form-control" min="1" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Harga Per Satuan (Rp) <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light">Rp</span>
+                        <input type="number" id="edit_srv_harga" class="form-control" min="0" step="500" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let servicesList = [];
+let categoriesList = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = checkAuth(['tenant_admin']);
+    if (!user) return;
+
+    initLayout('services');
+    await loadCategoriesDropdown();
+    loadServices();
+
+    document.getElementById('formAddService').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = {
+            category_id: document.getElementById('add_srv_category').value,
+            nama_layanan: document.getElementById('add_srv_nama').value.trim(),
+            satuan: document.getElementById('add_srv_satuan').value,
+            estimasi_waktu_jam: document.getElementById('add_srv_jam').value,
+            harga_per_satuan: document.getElementById('add_srv_harga').value
+        };
+
+        try {
+            const res = await api.post('/services', body);
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalAddService')).hide();
+            document.getElementById('formAddService').reset();
+            loadServices();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('formEditService').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit_srv_id').value;
+        const body = {
+            category_id: document.getElementById('edit_srv_category').value,
+            nama_layanan: document.getElementById('edit_srv_nama').value.trim(),
+            satuan: document.getElementById('edit_srv_satuan').value,
+            estimasi_waktu_jam: document.getElementById('edit_srv_jam').value,
+            harga_per_satuan: document.getElementById('edit_srv_harga').value
+        };
+
+        try {
+            const res = await api.put(`/services/${id}`, body);
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalEditService')).hide();
+            loadServices();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+});
+
+async function loadCategoriesDropdown() {
+    try {
+        const res = await api.get('/categories');
+        categoriesList = res.data;
+        const opts = '<option value="">-- Pilih Kategori --</option>' + categoriesList.map(c => `<option value="${c.category_id}">${c.nama_kategori}</option>`).join('');
+        document.getElementById('add_srv_category').innerHTML = opts;
+        document.getElementById('edit_srv_category').innerHTML = opts;
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadServices() {
+    try {
+        const res = await api.get('/services');
+        servicesList = res.data;
+        document.getElementById('service-count-badge').textContent = `Total: ${servicesList.length} Layanan`;
+
+        const tbody = document.getElementById('services-table-body');
+        if (!servicesList || servicesList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada layanan yang dibuat.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = servicesList.map((srv, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td><span class="fw-bold text-dark">${srv.nama_layanan}</span></td>
+                <td><span class="badge bg-secondary text-white">${srv.nama_kategori}</span></td>
+                <td><span class="badge bg-light text-dark border text-uppercase">${srv.satuan}</span></td>
+                <td>
+                    <span class="fw-bold text-primary">${formatRupiah(srv.harga_per_satuan)}</span>
+                    <small class="text-muted">/ ${srv.satuan}</small>
+                </td>
+                <td>
+                    <i class="fa-regular fa-clock me-1 text-muted"></i>
+                    ${srv.estimasi_waktu_jam >= 24 ? (srv.estimasi_waktu_jam / 24) + ' Hari' : srv.estimasi_waktu_jam + ' Jam'}
+                    (${srv.estimasi_waktu_jam} jam)
+                </td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                        <button onclick="openEditService(${srv.service_id})" class="btn btn-outline-warning" title="Edit">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteService(${srv.service_id}, '${srv.nama_layanan.replace(/'/g, "\\'")}')" class="btn btn-outline-danger" title="Hapus">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (err) {
+        showAlert('Gagal memuat layanan: ' + err.message, 'danger');
+    }
+}
+
+function openEditService(id) {
+    const srv = servicesList.find(s => s.service_id === id);
+    if (!srv) return;
+
+    document.getElementById('edit_srv_id').value = srv.service_id;
+    document.getElementById('edit_srv_category').value = srv.category_id;
+    document.getElementById('edit_srv_nama').value = srv.nama_layanan;
+    document.getElementById('edit_srv_satuan').value = srv.satuan;
+    document.getElementById('edit_srv_jam').value = srv.estimasi_waktu_jam;
+    document.getElementById('edit_srv_harga').value = Math.round(srv.harga_per_satuan);
+
+    new bootstrap.Modal(document.getElementById('modalEditService')).show();
+}
+
+async function deleteService(id, name) {
+    if (!confirm(`Hapus layanan "${name}"?`)) return;
+
+    try {
+        const res = await api.delete(`/services/${id}`);
+        showAlert(res.message, 'success');
+        loadServices();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+</script>
+</body>
+</html>
+

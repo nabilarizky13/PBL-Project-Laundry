@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventaris Stok - Multi-Tenant Laundry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Manajemen Stok Inventaris</h4>
+                    <p class="text-muted small mb-0">Kelola stok perlengkapan laundry seperti detergen, softener, plastik jinjing, dan label.</p>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalAddInventory">
+                        <i class="fa-solid fa-box-open me-1"></i> Tambah Barang Baru
+                    </button>
+                </div>
+            </div>
+
+            <div id="low-stock-warning" class="alert alert-warning d-none align-items-center mb-4" role="alert">
+                <i class="fa-solid fa-triangle-exclamation fs-5 me-2"></i>
+                <div>
+                    Peringatan: Ada <strong id="low-stock-count">0</strong> barang perlengkapan yang berada pada atau di bawah batas minimum stok. Segera lakukan restock belanja!
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="fa-solid fa-boxes-stacked me-2 text-primary"></i>Daftar Persediaan Perlengkapan</span>
+                    <span class="badge bg-light text-secondary border" id="total-inventory-badge">Total: 0 Macam Barang</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">No</th>
+                                    <th>Nama Barang / Perlengkapan</th>
+                                    <th>Sisa Stok</th>
+                                    <th>Batas Min.</th>
+                                    <th>Status Stok</th>
+                                    <th>Terakhir Diperbarui</th>
+                                    <th class="text-center" style="width: 220px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body">
+                                <tr><td colspan="7" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat inventaris...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Tambah Barang -->
+<div class="modal fade" id="modalAddInventory" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formAddInventory" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-box-open me-2 text-primary"></i>Tambah Barang Inventaris</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Barang / Perlengkapan <span class="text-danger">*</span></label>
+                    <input type="text" id="add_nama_barang" class="form-control" placeholder="Contoh: Detergen Cair Konsentrat 5L" required>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Satuan Kemasan <span class="text-danger">*</span></label>
+                        <input type="text" id="add_satuan" class="form-control" placeholder="jerigen, liter, kg, pack, pcs" required>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Stok Awal <span class="text-danger">*</span></label>
+                        <input type="number" step="0.1" min="0" id="add_stok" class="form-control" value="10" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Peringatan Batas Minimum Stok <span class="text-danger">*</span></label>
+                    <input type="number" step="0.1" min="0" id="add_stok_minimal" class="form-control" value="3" required>
+                    <small class="text-muted" style="font-size: 0.72rem;">Sistem akan memunculkan peringatan jika stok berada di bawah angka ini.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan Barang</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Barang -->
+<div class="modal fade" id="modalEditInventory" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formEditInventory" class="modal-content">
+            <input type="hidden" id="edit_inv_id">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2 text-warning"></i>Edit Data Inventaris</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Barang <span class="text-danger">*</span></label>
+                    <input type="text" id="edit_nama_barang" class="form-control" required>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Satuan <span class="text-danger">*</span></label>
+                        <input type="text" id="edit_satuan" class="form-control" required>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label small fw-semibold">Batas Minimum <span class="text-danger">*</span></label>
+                        <input type="number" step="0.1" min="0" id="edit_stok_minimal" class="form-control" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Sesuaikan Stok -->
+<div class="modal fade" id="modalAdjustStock" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formAdjustStock" class="modal-content">
+            <input type="hidden" id="adj_inv_id">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-plus-minus text-success me-2"></i>Sesuaikan Jumlah Stok</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-light border py-2 mb-3">
+                    Barang: <strong id="adj_nama">-</strong><br>
+                    Stok Saat Ini: <strong id="adj_current_stock" class="text-primary">-</strong>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jenis Penyesuaian</label>
+                    <select id="adj_type" class="form-select" required>
+                        <option value="in">Penambahan Stok Masuk (+ Restock Belanja)</option>
+                        <option value="out">Pengurangan Stok Keluar (- Terpakai Cuci / Rusak)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah Kuantitas</label>
+                    <input type="number" step="0.1" min="0.1" id="adj_qty" class="form-control" value="1" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-success btn-sm px-3">Terapkan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let inventoryList = [];
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = checkAuth(['tenant_admin']);
+    if (!user) return;
+
+    initLayout('inventory');
+    loadInventories();
+
+    document.getElementById('formAddInventory').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const res = await api.post('/inventory', {
+                nama_barang: document.getElementById('add_nama_barang').value.trim(),
+                satuan: document.getElementById('add_satuan').value.trim(),
+                stok: parseFloat(document.getElementById('add_stok').value),
+                stok_minimal: parseFloat(document.getElementById('add_stok_minimal').value)
+            });
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalAddInventory')).hide();
+            document.getElementById('formAddInventory').reset();
+            loadInventories();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('formEditInventory').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit_inv_id').value;
+        try {
+            const res = await api.put(`/inventory/${id}`, {
+                nama_barang: document.getElementById('edit_nama_barang').value.trim(),
+                satuan: document.getElementById('edit_satuan').value.trim(),
+                stok_minimal: parseFloat(document.getElementById('edit_stok_minimal').value)
+            });
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalEditInventory')).hide();
+            loadInventories();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('formAdjustStock').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('adj_inv_id').value;
+        try {
+            const res = await api.patch(`/inventory/${id}/adjust`, {
+                adj_type: document.getElementById('adj_type').value,
+                adj_qty: parseFloat(document.getElementById('adj_qty').value)
+            });
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalAdjustStock')).hide();
+            loadInventories();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+});
+
+async function loadInventories() {
+    try {
+        const res = await api.get('/inventory');
+        const { inventories, lowStockCount } = res.data;
+        inventoryList = inventories || [];
+
+        document.getElementById('total-inventory-badge').textContent = `Total: ${inventoryList.length} Macam Barang`;
+
+        const warningEl = document.getElementById('low-stock-warning');
+        if (lowStockCount > 0) {
+            document.getElementById('low-stock-count').textContent = lowStockCount;
+            warningEl.classList.remove('d-none');
+            warningEl.classList.add('d-flex');
+        } else {
+            warningEl.classList.add('d-none');
+            warningEl.classList.remove('d-flex');
+        }
+
+        const tbody = document.getElementById('inventory-table-body');
+        if (inventoryList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada data barang persediaan yang dimasukkan.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = inventoryList.map((inv, idx) => {
+            const stok = parseFloat(inv.stok);
+            const min = parseFloat(inv.stok_minimal);
+            const isLow = stok <= min;
+
+            let statusBadge = '<span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>Aman</span>';
+            if (stok <= 0) {
+                statusBadge = '<span class="badge bg-danger"><i class="fa-solid fa-circle-xmark me-1"></i>Habis</span>';
+            } else if (isLow) {
+                statusBadge = '<span class="badge bg-warning text-dark"><i class="fa-solid fa-circle-exclamation me-1"></i>Menipis</span>';
+            }
+
+            return `
+                <tr class="${isLow ? 'table-warning' : ''}">
+                    <td>${idx + 1}</td>
+                    <td><span class="fw-bold text-dark">${escapeHtml(inv.nama_barang)}</span></td>
+                    <td>
+                        <span class="fs-6 fw-bold ${isLow ? 'text-danger' : 'text-primary'}">${stok}</span>
+                        <span class="text-muted small">${escapeHtml(inv.satuan)}</span>
+                    </td>
+                    <td><span class="text-muted">${min} ${escapeHtml(inv.satuan)}</span></td>
+                    <td>${statusBadge}</td>
+                    <td>${formatDate(inv.created_at)}</td>
+                    <td class="text-center">
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-success" title="Atur Stok" onclick="openAdjustStock(${inv.inventory_id})">
+                                <i class="fa-solid fa-plus-minus"></i> Sesuaikan
+                            </button>
+                            <button type="button" class="btn btn-outline-warning" title="Edit" onclick="openEditInventory(${inv.inventory_id})">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" title="Hapus" onclick="deleteInventory(${inv.inventory_id})">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        showAlert('Gagal memuat inventaris: ' + err.message, 'danger');
+    }
+}
+
+function openEditInventory(id) {
+    const inv = inventoryList.find(i => i.inventory_id === id);
+    if (!inv) return;
+
+    document.getElementById('edit_inv_id').value = inv.inventory_id;
+    document.getElementById('edit_nama_barang').value = inv.nama_barang;
+    document.getElementById('edit_satuan').value = inv.satuan;
+    document.getElementById('edit_stok_minimal').value = inv.stok_minimal;
+    new bootstrap.Modal(document.getElementById('modalEditInventory')).show();
+}
+
+function openAdjustStock(id) {
+    const inv = inventoryList.find(i => i.inventory_id === id);
+    if (!inv) return;
+
+    document.getElementById('adj_inv_id').value = inv.inventory_id;
+    document.getElementById('adj_nama').textContent = inv.nama_barang;
+    document.getElementById('adj_current_stock').textContent = `${parseFloat(inv.stok)} ${inv.satuan}`;
+    document.getElementById('adj_qty').value = 1;
+    new bootstrap.Modal(document.getElementById('modalAdjustStock')).show();
+}
+
+async function deleteInventory(id) {
+    const inv = inventoryList.find(i => i.inventory_id === id);
+    const name = inv ? inv.nama_barang : 'barang ini';
+    if (!confirm(`Hapus barang "${name}"?`)) return;
+
+    try {
+        const res = await api.delete(`/inventory/${id}`);
+        showAlert(res.message, 'success');
+        loadInventories();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+</script>
+</body>
+</html>

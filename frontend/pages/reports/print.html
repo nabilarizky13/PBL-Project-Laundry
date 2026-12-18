@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cetak Laporan Keuangan - Multi-Tenant Laundry</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: #ffffff;
+            font-size: 13px;
+            color: #1e293b;
+        }
+        .report-header {
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                padding: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+<div class="no-print text-center mb-4">
+    <button onclick="window.print()" class="btn btn-primary btn-sm px-4">
+        <i class="fa-solid fa-print me-1"></i> Cetak / Simpan PDF
+    </button>
+    <button onclick="window.close()" class="btn btn-secondary btn-sm px-3 ms-2">
+        Tutup
+    </button>
+</div>
+
+<div id="print-report-container">
+    <div class="text-center py-5 text-muted">
+        <i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat laporan...
+    </div>
+</div>
+
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script>
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = checkAuth(['tenant_admin']);
+    if (!user) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const now = new Date();
+    const startDate = params.get('start_date') || new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+    const endDate = params.get('end_date') || now.toISOString().split('T')[0];
+
+    try {
+        const [profileRes, reportRes] = await Promise.all([
+            api.get('/tenant/profile'),
+            api.get(`/reports/financial?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`)
+        ]);
+
+        const tenant = profileRes.data;
+        const rep = reportRes.data;
+
+        document.title = `Laporan Keuangan & Transaksi - ${tenant.nama_laundry}`;
+
+        const todayFull = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+        document.getElementById('print-report-container').innerHTML = `
+            <div class="report-header text-center">
+                <h3 class="fw-bold text-uppercase mb-1">${escapeHtml(tenant.nama_laundry)}</h3>
+                <p class="mb-1 text-muted">${escapeHtml(tenant.alamat_laundry || '')} | Telp: ${escapeHtml(tenant.no_telp || '-')}</p>
+                <h5 class="fw-bold mt-3 mb-0 text-primary">LAPORAN KEUANGAN & OPERASIONAL LAUNDRY</h5>
+                <small class="text-secondary">Periode: ${formatDate(startDate, false)} s/d ${formatDate(endDate, false)}</small>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-4">
+                    <div class="p-3 border rounded text-center bg-light">
+                        <small class="text-muted d-block text-uppercase fw-semibold">Total Pendapatan</small>
+                        <h4 class="fw-bold text-success my-1">${formatRupiah(rep.totalPendapatan)}</h4>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-3 border rounded text-center bg-light">
+                        <small class="text-muted d-block text-uppercase fw-semibold">Total Pengeluaran</small>
+                        <h4 class="fw-bold text-danger my-1">${formatRupiah(rep.totalPengeluaran)}</h4>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-3 border rounded text-center bg-light">
+                        <small class="text-muted d-block text-uppercase fw-semibold">Laba / Keuntungan Bersih</small>
+                        <h4 class="fw-bold ${rep.labaBersih >= 0 ? 'text-primary' : 'text-danger'} my-1">${formatRupiah(rep.labaBersih)}</h4>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="fw-bold border-bottom pb-1 mb-2">Layanan Terlaris Pada Periode Ini:</h6>
+            <table class="table table-sm table-bordered mb-4">
+                <thead class="table-light">
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Layanan</th>
+                        <th class="text-center">Total Volume</th>
+                        <th class="text-center">Frekuensi Pesanan</th>
+                        <th class="text-end">Total Omset</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${(!rep.topServices || rep.topServices.length === 0) ? `
+                        <tr><td colspan="5" class="text-center text-muted">Tidak ada data layanan.</td></tr>
+                    ` : rep.topServices.map((ts, idx) => `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${escapeHtml(ts.nama_layanan)}</td>
+                            <td class="text-center">${parseFloat(ts.total_volume)} ${escapeHtml(ts.satuan)}</td>
+                            <td class="text-center">${ts.frekuensi_order}x</td>
+                            <td class="text-end fw-bold">${formatRupiah(ts.total_omset)}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+
+            <h6 class="fw-bold border-bottom pb-1 mb-2">Daftar Transaksi Pesanan:</h6>
+            <table class="table table-sm table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>No</th>
+                        <th>Kode Order</th>
+                        <th>Nama Pelanggan</th>
+                        <th>Tgl Masuk</th>
+                        <th>Status Pengerjaan</th>
+                        <th>Status Bayar</th>
+                        <th class="text-end">Total Tagihan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${(!rep.orders || rep.orders.length === 0) ? `
+                        <tr><td colspan="7" class="text-center text-muted">Belum ada transaksi pada periode ini.</td></tr>
+                    ` : rep.orders.map((ord, idx) => `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${escapeHtml(ord.kode_order)}</td>
+                            <td>${escapeHtml(ord.nama_pelanggan)}</td>
+                            <td>${formatDate(ord.tanggal_masuk, false)}</td>
+                            <td>${escapeHtml(ord.status_pesanan)}</td>
+                            <td>${escapeHtml(ord.status_pembayaran)}</td>
+                            <td class="text-end fw-bold">${formatRupiah(ord.total_biaya)}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+
+            <div class="row mt-5 pt-4">
+                <div class="col-8"></div>
+                <div class="col-4 text-center">
+                    <p class="mb-5 text-muted">${todayFull}<br>Penanggung Jawab Usaha,</p>
+                    <div class="border-bottom mx-auto" style="width: 180px;"></div>
+                    <p class="mt-1 fw-bold">${escapeHtml(user.nama)}</p>
+                </div>
+            </div>
+        `;
+    } catch (err) {
+        document.getElementById('print-report-container').innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifikasi Sistem - Multi-Tenant Laundry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Pusat Notifikasi Laundry</h4>
+                    <p class="text-muted small mb-0">Informasi status pesanan masuk, proses pengerjaan, cucian selesai siap diambil, dan pembayaran.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" onclick="markAllRead()" class="btn btn-outline-primary btn-sm">
+                        <i class="fa-solid fa-check-double me-1"></i> Tandai Semua Dibaca
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Tab -->
+            <div class="d-flex gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-primary filter-tab" data-status="" onclick="changeFilter('')">Semua</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary filter-tab" data-status="unread" onclick="changeFilter('unread')">Belum Dibaca</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary filter-tab" data-status="read" onclick="changeFilter('read')">Sudah Dibaca</button>
+            </div>
+
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush" id="notifications-list">
+                        <div class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat notifikasi...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let currentStatus = '';
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = checkAuth(['tenant_admin', 'pegawai']);
+    if (!user) return;
+
+    initLayout('notifications');
+    loadNotifications();
+});
+
+function changeFilter(status) {
+    currentStatus = status;
+    document.querySelectorAll('.filter-tab').forEach(btn => {
+        if (btn.dataset.status === status) {
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-primary');
+        } else {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-outline-secondary');
+        }
+    });
+    loadNotifications();
+}
+
+async function loadNotifications() {
+    try {
+        const query = currentStatus ? `?status=${currentStatus}` : '';
+        const res = await api.get(`/notifications${query}`);
+        const { notifications } = res.data;
+
+        const container = document.getElementById('notifications-list');
+        if (!notifications || notifications.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-bell-slash display-6 d-block mb-2 text-secondary"></i>
+                    Tidak ada notifikasi pada kategori ini.
+                </div>
+            `;
+            loadUnreadNotifBadge();
+            return;
+        }
+
+        container.innerHTML = notifications.map(n => {
+            let badgeClass = 'bg-secondary';
+            let iconClass = 'fa-bell';
+            if (n.tipe_notifikasi === 'Pesanan Baru') {
+                badgeClass = 'bg-primary';
+                iconClass = 'fa-cart-plus';
+            } else if (n.tipe_notifikasi === 'Proses') {
+                badgeClass = 'bg-warning text-dark';
+                iconClass = 'fa-hourglass-half';
+            } else if (n.tipe_notifikasi === 'Siap Diambil') {
+                badgeClass = 'bg-success';
+                iconClass = 'fa-bag-shopping';
+            } else if (n.tipe_notifikasi === 'Pembayaran') {
+                badgeClass = 'bg-info text-dark';
+                iconClass = 'fa-coins';
+            }
+
+            const unreadClass = n.status_baca ? '' : 'bg-light border-start border-4 border-primary';
+            return `
+                <div class="list-group-item list-group-item-action d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 p-3 ${unreadClass}">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="rounded-circle p-2 bg-light border text-primary d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; flex-shrink: 0;">
+                            <i class="fa-solid ${iconClass}"></i>
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge ${badgeClass}" style="font-size: 0.72rem;">${escapeHtml(n.tipe_notifikasi)}</span>
+                                <small class="text-muted">${formatDate(n.created_at)}</small>
+                            </div>
+                            <div class="fw-semibold text-dark mb-1">${escapeHtml(n.pesan)}</div>
+                            ${n.nama_pelanggan ? `<small class="text-muted"><i class="fa-solid fa-user me-1"></i>Pelanggan: ${escapeHtml(n.nama_pelanggan)}</small>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        ${n.order_id ? `
+                            <a href="/pages/orders/detail.html?id=${n.order_id}" class="btn btn-outline-primary btn-sm py-1">
+                                <i class="fa-solid fa-eye me-1"></i> Lihat Pesanan
+                            </a>
+                        ` : ''}
+                        ${!n.status_baca ? `
+                            <button onclick="markRead(${n.notification_id})" class="btn btn-outline-secondary btn-sm py-1" title="Tandai Dibaca">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                        ` : ''}
+                        <button onclick="deleteNotification(${n.notification_id})" class="btn btn-outline-danger btn-sm py-1" title="Hapus Notifikasi">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        loadUnreadNotifBadge();
+    } catch (err) {
+        showAlert('Gagal memuat notifikasi: ' + err.message, 'danger');
+    }
+}
+
+async function markRead(id) {
+    try {
+        await api.patch(`/notifications/${id}/read`);
+        loadNotifications();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+async function markAllRead() {
+    try {
+        const res = await api.patch('/notifications/mark-all-read');
+        showAlert(res.message, 'success');
+        loadNotifications();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+async function deleteNotification(id) {
+    if (!confirm('Hapus notifikasi ini?')) return;
+    try {
+        const res = await api.delete(`/notifications/${id}`);
+        showAlert(res.message, 'success');
+        loadNotifications();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+</script>
+</body>
+</html>

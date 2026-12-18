@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistem Informasi Manajemen Laundry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <!-- Banner Hero Dashboard + Kartu Ringkasan Mengambang -->
+            <div class="dashboard-hero d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h4 class="fw-bold mb-1">Dashboard Usaha Laundry</h4>
+                    <p class="small mb-0 opacity-90">Selamat datang, <strong id="welcome-user-name">-</strong> di <strong id="welcome-tenant-name">-</strong>.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/pages/orders/create.html" class="btn btn-light text-primary fw-bold btn-sm px-3 rounded-pill shadow-sm">
+                        <i class="fa-solid fa-plus me-1"></i> Pesanan Baru
+                    </a>
+                    <a href="/pages/customers.html" class="btn btn-outline-light btn-sm px-3 rounded-pill">
+                        <i class="fa-solid fa-user-plus me-1"></i> Pelanggan
+                    </a>
+                </div>
+            </div>
+
+            <!-- Kartu Ringkasan Utama Mengambang di Bawah Hero -->
+            <div class="dashboard-hero-cards mb-3">
+                <div class="row g-3">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card kpi-card h-100 mb-0">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="kpi-label">Total Pelanggan</span>
+                                <span class="kpi-icon-circle"><i class="fa-solid fa-address-book"></i></span>
+                            </div>
+                            <div class="kpi-value" id="stat-customers">0</div>
+                            <small class="text-muted">Pelanggan terdaftar</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card kpi-card h-100 mb-0">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="kpi-label">Total Pesanan</span>
+                                <span class="kpi-icon-circle"><i class="fa-solid fa-receipt"></i></span>
+                            </div>
+                            <div class="kpi-value" id="stat-orders">0</div>
+                            <small class="text-muted">Semua transaksi</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card kpi-card accent-warning h-100 mb-0">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="kpi-label">Sedang Diproses</span>
+                                <span class="kpi-icon-circle"><i class="fa-solid fa-hourglass-half"></i></span>
+                            </div>
+                            <div class="kpi-value" id="stat-process">0</div>
+                            <small class="text-muted">Cuci / Kering / Setrika</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card kpi-card h-100 mb-0">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="kpi-label">Pesanan Selesai</span>
+                                <span class="kpi-icon-circle"><i class="fa-solid fa-check-double"></i></span>
+                            </div>
+                            <div class="kpi-value" id="stat-done">0</div>
+                            <small class="text-muted">Siap / sudah diambil</small>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- Peringatan Stok Menipis -->
+            <div id="low-stock-alert" class="alert alert-warning d-flex align-items-center justify-content-between py-2 mb-3 d-none" role="alert">
+                <div class="small">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    Ada <strong id="low-stock-count">0</strong> barang inventaris yang mencapai batas minimum stok.
+                </div>
+                <a href="/pages/inventory.html" class="btn btn-sm btn-outline-dark">Lihat Inventaris</a>
+            </div>
+
+            <!-- Ringkasan Finansial Khusus Pemilik Laundry -->
+            <div id="financial-cards-row" class="row g-3 mb-4 d-none">
+                <div class="col-12 col-md-4">
+                    <div class="card kpi-card accent-success mb-0">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="kpi-label">Total Pendapatan</div>
+                                <div class="kpi-value text-success fs-5 mt-1" id="stat-income">Rp 0</div>
+                            </div>
+                            <i class="fa-solid fa-wallet text-muted fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="card kpi-card accent-danger mb-0">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="kpi-label">Total Pengeluaran</div>
+                                <div class="kpi-value text-danger fs-5 mt-1" id="stat-expense">Rp 0</div>
+                            </div>
+                            <i class="fa-solid fa-coins text-muted fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="card kpi-card mb-0">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="kpi-label">Keuntungan Bersih</div>
+                                <div class="kpi-value fs-5 mt-1" style="color: #1b365d;" id="stat-profit">Rp 0</div>
+                            </div>
+                            <i class="fa-solid fa-chart-line text-muted fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafik & Menu Cepat -->
+            <div class="row g-3">
+                <div class="col-12 col-lg-8">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span class="small fw-bold"><i class="fa-solid fa-chart-line me-2 text-secondary"></i>Grafik Pesanan 7 Hari Terakhir</span>
+                        </div>
+                        <div class="card-body">
+                            <div style="height: 240px;">
+                                <canvas id="ordersChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span class="small fw-bold"><i class="fa-solid fa-list me-2 text-secondary"></i>Pintasan Menu</span>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <a href="/pages/orders/create.html" class="list-group-item list-group-item-action py-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small text-dark"><i class="fa-solid fa-plus me-2 text-secondary"></i>Input Pesanan Baru</div>
+                                    <small class="text-muted">Catat transaksi cucian & cetak nota</small>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-muted small"></i>
+                            </a>
+                            <a href="/pages/orders/index.html?status=Siap+Diambil" class="list-group-item list-group-item-action py-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small text-dark"><i class="fa-solid fa-bag-shopping me-2 text-secondary"></i>Cucian Siap Diambil</div>
+                                    <small class="text-muted">Daftar pesanan yang sudah selesai</small>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-muted small"></i>
+                            </a>
+                            <a href="/pages/payments.html?tab=unpaid" class="list-group-item list-group-item-action py-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small text-dark"><i class="fa-solid fa-credit-card me-2 text-secondary"></i>Tagihan Belum Lunas</div>
+                                    <small class="text-muted">Pelunasan Tunai, Transfer, atau QRIS</small>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-muted small"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Pesanan Terbaru -->
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="small fw-bold"><i class="fa-solid fa-clock-rotate-left me-2 text-secondary"></i>Pesanan Terbaru</span>
+                            <a href="/pages/orders/index.html" class="btn btn-sm btn-outline-secondary">Lihat Semua</a>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>No. Order</th>
+                                            <th>Pelanggan</th>
+                                            <th>Tgl Masuk</th>
+                                            <th>Estimasi Selesai</th>
+                                            <th>Total Biaya</th>
+                                            <th>Status Pesanan</th>
+                                            <th>Pembayaran</th>
+                                            <th class="text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recent-orders-body">
+                                        <tr><td colspan="8" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat pesanan...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <footer class="py-2 px-4 bg-white border-top text-muted small mt-auto">
+            &copy; 2026 Sistem Informasi Manajemen Laundry Multi-Tenant
+        </footer>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let chartInstance = null;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = checkAuth(['tenant_admin', 'pegawai']);
+    if (!user) return;
+
+    initLayout('dashboard');
+
+    document.getElementById('welcome-user-name').textContent = user.nama;
+    document.getElementById('welcome-tenant-name').textContent = user.tenantNama || 'Laundry';
+
+    if (user.role === 'tenant_admin') {
+        document.getElementById('financial-cards-row').classList.remove('d-none');
+    }
+
+    try {
+        const res = await api.get('/dashboard/stats');
+        const data = res.data;
+
+        document.getElementById('stat-customers').textContent = Number(data.totalPelanggan).toLocaleString('id-ID');
+        document.getElementById('stat-orders').textContent = Number(data.totalPesanan).toLocaleString('id-ID');
+        document.getElementById('stat-process').textContent = Number(data.pesananProses).toLocaleString('id-ID');
+        document.getElementById('stat-done').textContent = Number(data.pesananSelesai).toLocaleString('id-ID');
+
+        if (user.role === 'tenant_admin') {
+            document.getElementById('stat-income').textContent = formatRupiah(data.totalPendapatan);
+            document.getElementById('stat-expense').textContent = formatRupiah(data.totalPengeluaran);
+            document.getElementById('stat-profit').textContent = formatRupiah(data.labaBersih);
+        }
+
+        if (data.stokMenipis > 0 && user.role === 'tenant_admin') {
+            document.getElementById('low-stock-count').textContent = data.stokMenipis;
+            document.getElementById('low-stock-alert').classList.remove('d-none');
+        }
+
+        renderChart(data.chart);
+        renderRecentOrders(data.recentOrders);
+
+    } catch (err) {
+        showAlert('Gagal memuat data dashboard: ' + err.message, 'danger');
+    }
+});
+
+function renderChart(chartData) {
+    const ctx = document.getElementById('ordersChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+
+    chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.labels,
+            datasets: [{
+                label: 'Jumlah Pesanan',
+                data: chartData.orders,
+                borderColor: '#0b6bcb',
+                backgroundColor: 'rgba(11, 107, 203, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.25
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                }
+            }
+        }
+    });
+}
+
+function renderRecentOrders(orders) {
+    const tbody = document.getElementById('recent-orders-body');
+    if (!orders || orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Belum ada transaksi pesanan yang dicatat.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = orders.map(ord => `
+        <tr>
+            <td>
+                <a href="/pages/orders/detail.html?id=${ord.order_id}" class="fw-semibold text-decoration-none" style="color: #1b365d;">
+                    ${ord.kode_order}
+                </a>
+            </td>
+            <td>
+                <div class="fw-semibold">${ord.nama_pelanggan}</div>
+                <small class="text-muted">${ord.no_telp}</small>
+            </td>
+            <td>${formatDate(ord.tanggal_masuk)}</td>
+            <td>${ord.tanggal_selesai ? formatDate(ord.tanggal_selesai) : '-'}</td>
+            <td class="fw-semibold">${formatRupiah(ord.total_biaya)}</td>
+            <td>${getOrderStatusBadge(ord.status_pesanan)}</td>
+            <td>${getPaymentStatusBadge(ord.status_pembayaran)}</td>
+            <td class="text-center">
+                <div class="btn-group btn-group-sm">
+                    <a href="/pages/orders/detail.html?id=${ord.order_id}" class="btn btn-outline-primary" title="Detail">
+                        <i class="fa-solid fa-eye"></i>
+                    </a>
+                    <a href="/pages/orders/print.html?id=${ord.order_id}" target="_blank" class="btn btn-outline-secondary" title="Cetak Nota">
+                        <i class="fa-solid fa-print"></i>
+                    </a>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+</script>
+</body>
+</html>

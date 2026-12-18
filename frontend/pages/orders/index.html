@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesanan Laundry - Multi-Tenant Laundry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Pesanan & Transaksi Laundry</h4>
+                    <p class="text-muted small mb-0">Kelola status pengerjaan cucian pelanggan dan pencatatan kasir.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/pages/orders/create.html" class="btn btn-primary btn-sm px-3">
+                        <i class="fa-solid fa-circle-plus me-1"></i> Buat Pesanan Baru
+                    </a>
+                </div>
+            </div>
+
+            <!-- Filter dan Pencarian -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form id="filterForm" class="row g-2 align-items-end">
+                        <div class="col-12 col-md-3">
+                            <label class="form-label small fw-semibold text-muted">Cari Kode / Pelanggan</label>
+                            <input type="text" id="filter_search" class="form-control form-control-sm" placeholder="No Order, Nama, No HP...">
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-semibold text-muted">Status Cucian</label>
+                            <select id="filter_status" class="form-select form-select-sm">
+                                <option value="">-- Semua Status --</option>
+                                <option value="Menunggu">Menunggu</option>
+                                <option value="Diproses">Diproses</option>
+                                <option value="Dicuci">Dicuci</option>
+                                <option value="Dikeringkan">Dikeringkan</option>
+                                <option value="Disetrika">Disetrika</option>
+                                <option value="Siap Diambil">Siap Diambil</option>
+                                <option value="Selesai">Selesai</option>
+                                <option value="Dibatalkan">Dibatalkan</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-semibold text-muted">Pembayaran</label>
+                            <select id="filter_bayar" class="form-select form-select-sm">
+                                <option value="">-- Semua Status --</option>
+                                <option value="Belum Lunas">Belum Lunas</option>
+                                <option value="Lunas">Lunas</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-semibold text-muted">Dari Tanggal</label>
+                            <input type="date" id="filter_from" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small fw-semibold text-muted">Sampai Tanggal</label>
+                            <input type="date" id="filter_to" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12 col-md-1 d-flex gap-1">
+                            <button type="submit" class="btn btn-primary btn-sm w-100" title="Filter"><i class="fa-solid fa-filter"></i></button>
+                            <button type="button" onclick="resetFilter()" class="btn btn-outline-secondary btn-sm" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="fa-solid fa-table-list me-2 text-primary"></i>Daftar Transaksi Pesanan</span>
+                    <span class="badge bg-light text-secondary border" id="order-count-badge">Total: 0 Pesanan</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>No. Order</th>
+                                    <th>Pelanggan</th>
+                                    <th>Tgl Masuk</th>
+                                    <th>Estimasi Selesai</th>
+                                    <th>Rincian Item</th>
+                                    <th>Total Biaya</th>
+                                    <th>Status Pesanan</th>
+                                    <th>Pembayaran</th>
+                                    <th class="text-center" style="width: 140px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table-body">
+                                <tr><td colspan="9" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat pesanan...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let currentUser = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    currentUser = checkAuth(['tenant_admin', 'pegawai']);
+    if (!currentUser) return;
+
+    initLayout('orders');
+
+    // Cek query string (misal status=Siap+Diambil)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('status')) {
+        document.getElementById('filter_status').value = urlParams.get('status');
+    }
+    if (urlParams.get('bayar')) {
+        document.getElementById('filter_bayar').value = urlParams.get('bayar');
+    }
+
+    loadOrders();
+
+    document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadOrders();
+    });
+});
+
+async function loadOrders() {
+    try {
+        const search = document.getElementById('filter_search').value.trim();
+        const status = document.getElementById('filter_status').value;
+        const bayar = document.getElementById('filter_bayar').value;
+        const from = document.getElementById('filter_from').value;
+        const to = document.getElementById('filter_to').value;
+
+        let query = '';
+        if (search) query += `&search=${encodeURIComponent(search)}`;
+        if (status) query += `&status=${encodeURIComponent(status)}`;
+        if (bayar) query += `&bayar=${encodeURIComponent(bayar)}`;
+        if (from) query += `&from=${encodeURIComponent(from)}`;
+        if (to) query += `&to=${encodeURIComponent(to)}`;
+
+        const res = await api.get(`/orders?${query}`);
+        const orders = res.data;
+        document.getElementById('order-count-badge').textContent = `Total: ${orders.length} Pesanan`;
+
+        const tbody = document.getElementById('orders-table-body');
+        if (!orders || orders.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada data pesanan yang sesuai filter.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = orders.map(ord => `
+            <tr>
+                <td>
+                    <a href="/pages/orders/detail.html?id=${ord.order_id}" class="fw-bold text-primary text-decoration-none">
+                        ${ord.kode_order}
+                    </a>
+                    <div class="text-muted" style="font-size: 0.72rem;">Kasir: ${ord.nama_kasir}</div>
+                </td>
+                <td>
+                    <div class="fw-semibold text-dark">${ord.nama_pelanggan}</div>
+                    <small class="text-muted">${ord.no_telp}</small>
+                </td>
+                <td>
+                    <span class="small">${formatDate(ord.tanggal_masuk)}</span>
+                </td>
+                <td>
+                    ${ord.tanggal_selesai ? `<span class="small">${formatDate(ord.tanggal_selesai)}</span>` : '<span class="text-muted">-</span>'}
+                </td>
+                <td>
+                    <span class="badge bg-light text-dark border">${ord.total_item} Jenis Layanan</span>
+                </td>
+                <td>
+                    <span class="fw-bold text-primary">${formatRupiah(ord.total_biaya)}</span>
+                </td>
+                <td>${getOrderStatusBadge(ord.status_pesanan)}</td>
+                <td>${getPaymentStatusBadge(ord.status_pembayaran)}</td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                        <a href="/pages/orders/detail.html?id=${ord.order_id}" class="btn btn-outline-primary" title="Detail & Proses">
+                            <i class="fa-solid fa-eye"></i>
+                        </a>
+                        <a href="/pages/orders/print.html?id=${ord.order_id}" target="_blank" class="btn btn-outline-secondary" title="Cetak Nota">
+                            <i class="fa-solid fa-print"></i>
+                        </a>
+                        ${(currentUser.role === 'tenant_admin' && ord.status_pesanan === 'Dibatalkan') ? `
+                            <button onclick="deleteOrder(${ord.order_id})" class="btn btn-outline-danger" title="Hapus">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (err) {
+        showAlert('Gagal memuat pesanan: ' + err.message, 'danger');
+    }
+}
+
+async function deleteOrder(id) {
+    if (!confirm('Hapus permanen pesanan ini?')) return;
+
+    try {
+        const res = await api.delete(`/orders/${id}`);
+        showAlert(res.message, 'success');
+        loadOrders();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+function resetFilter() {
+    document.getElementById('filter_search').value = '';
+    document.getElementById('filter_status').value = '';
+    document.getElementById('filter_bayar').value = '';
+    document.getElementById('filter_from').value = '';
+    document.getElementById('filter_to').value = '';
+    loadOrders();
+}
+</script>
+</body>
+</html>
+

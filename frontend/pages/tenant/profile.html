@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil Usaha Laundry - Multi-Tenant Laundry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Pengaturan Profil Usaha Laundry</h4>
+                    <p class="text-muted small mb-0">Kelola identitas usaha laundry Anda yang akan dicetak pada nota struk pelanggan.</p>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12 col-md-8 col-lg-6">
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <span class="fw-bold"><i class="fa-solid fa-shop me-2 text-primary"></i>Informasi Usaha Laundry</span>
+                        </div>
+                        <div class="card-body">
+                            <form id="formProfile">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Kode Tenant</label>
+                                    <input type="text" id="kode_tenant" class="form-control bg-light" readonly>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Nama Usaha Laundry <span class="text-danger">*</span></label>
+                                    <input type="text" id="nama_laundry" class="form-control" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Nomor Telepon / WhatsApp Resmi</label>
+                                    <input type="text" id="no_telp" class="form-control">
+                                    <small class="text-muted" style="font-size: 0.72rem;">Nomor ini dicetak pada nota belanja pelanggan.</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Alamat Lokasi Usaha</label>
+                                    <textarea id="alamat_laundry" class="form-control" rows="3"></textarea>
+                                </div>
+
+                                <hr>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Ganti Kata Sandi Akun Pemilik (Opsional)</label>
+                                    <input type="password" id="password_baru" class="form-control" placeholder="Kosongkan jika tidak ingin mengubah password">
+                                </div>
+
+                                <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                                    <i class="fa-solid fa-floppy-disk me-1"></i> Simpan Perubahan Profil
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const user = checkAuth(['tenant_admin']);
+    if (!user) return;
+
+    initLayout('profile');
+    loadProfile();
+
+    document.getElementById('formProfile').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const payload = {
+                nama_laundry: document.getElementById('nama_laundry').value.trim(),
+                no_telp: document.getElementById('no_telp').value.trim(),
+                alamat_laundry: document.getElementById('alamat_laundry').value.trim(),
+                password_baru: document.getElementById('password_baru').value
+            };
+
+            const res = await api.put('/tenant/profile', payload);
+            showAlert(res.message, 'success');
+
+            // Perbarui nama tenant di localStorage & re-render sidebar
+            const currentUser = api.getUser();
+            if (currentUser && res.namaLaundry) {
+                currentUser.tenantNama = res.namaLaundry;
+                api.setUser(currentUser);
+                initLayout('profile');
+            }
+
+            document.getElementById('password_baru').value = '';
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+});
+
+async function loadProfile() {
+    try {
+        const res = await api.get('/tenant/profile');
+        const t = res.data;
+        document.getElementById('kode_tenant').value = t.kode_tenant || '-';
+        document.getElementById('nama_laundry').value = t.nama_laundry || '';
+        document.getElementById('no_telp').value = t.no_telp || '';
+        document.getElementById('alamat_laundry').value = t.alamat_laundry || '';
+    } catch (err) {
+        showAlert('Gagal memuat profil usaha: ' + err.message, 'danger');
+    }
+}
+</script>
+</body>
+</html>

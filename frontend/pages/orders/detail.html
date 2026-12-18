@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Pesanan Laundry - Multi-Tenant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h4 class="fw-bold mb-0">Pesanan: <span id="dt-order-code">...</span></h4>
+                        <span id="dt-status-badge"></span>
+                        <span id="dt-payment-badge"></span>
+                    </div>
+                    <p class="text-muted small mb-0 mt-1">Dicatat pada: <span id="dt-created-at">-</span> oleh <strong id="dt-cashier-name">-</strong></p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a id="btnPrintNota" href="#" target="_blank" class="btn btn-outline-secondary btn-sm">
+                        <i class="fa-solid fa-print me-1"></i> Cetak Nota
+                    </a>
+                    <a href="/pages/orders/index.html" class="btn btn-outline-primary btn-sm">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Daftar Pesanan
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Kolom Kiri: Rincian Item Cucian & Pembayaran -->
+                <div class="col-12 col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-white">
+                            <span class="fw-bold"><i class="fa-solid fa-basket-shopping text-primary me-2"></i>Rincian Item Pakaian</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>No</th>
+                                            <th>Nama Layanan</th>
+                                            <th>Kuantitas</th>
+                                            <th>Harga Satuan</th>
+                                            <th>Subtotal</th>
+                                            <th>Catatan Item</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dt-items-body">
+                                        <tr><td colspan="6" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat rincian cucian...</td></tr>
+                                    </tbody>
+                                    <tfoot class="table-light">
+                                        <tr>
+                                            <th colspan="4" class="text-end fw-bold">TOTAL TAGIHAN:</th>
+                                            <th class="fw-bold text-primary fs-5" id="dt-total-biaya">Rp 0</th>
+                                            <th></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light" id="dt-notes-box">
+                            <small class="fw-bold text-muted d-block">Catatan Pesanan:</small>
+                            <span id="dt-order-notes">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Pembayaran -->
+                    <div class="card">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <span class="fw-bold"><i class="fa-solid fa-credit-card text-success me-2"></i>Status Pembayaran</span>
+                            <span id="dt-payment-header-badge"></span>
+                        </div>
+                        <div class="card-body" id="dt-payment-body">
+                            <!-- Diisi melalui JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Pelanggan & Update Status -->
+                <div class="col-12 col-lg-4">
+                    <!-- Info Pelanggan -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-white">
+                            <span class="fw-bold"><i class="fa-solid fa-user text-primary me-2"></i>Informasi Pelanggan</span>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-1" id="dt-customer-name">-</h5>
+                            <p class="text-muted small mb-2"><i class="fa-solid fa-location-dot me-1"></i><span id="dt-customer-address">-</span></p>
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <span class="badge bg-light text-dark border"><i class="fa-solid fa-phone me-1"></i><span id="dt-customer-phone">-</span></span>
+                                <a id="dt-wa-btn" href="#" target="_blank" class="btn btn-sm btn-outline-success py-0">
+                                    <i class="fa-brands fa-whatsapp me-1"></i>Chat WA
+                                </a>
+                            </div>
+                            <hr>
+                            <div class="small">
+                                <div class="text-muted">Tanggal Masuk:</div>
+                                <div class="fw-semibold mb-2" id="dt-date-in">-</div>
+                                <div class="text-muted">Estimasi Selesai:</div>
+                                <div class="fw-semibold text-danger" id="dt-date-out">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Update Status Pengerjaan -->
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <span class="fw-bold"><i class="fa-solid fa-arrows-rotate text-warning me-2"></i>Update Status Pengerjaan</span>
+                        </div>
+                        <div class="card-body">
+                            <form id="formUpdateStatus">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Pilih Status Baru:</label>
+                                    <select id="update_status_val" class="form-select" required>
+                                        <option value="Menunggu">Menunggu</option>
+                                        <option value="Diproses">Diproses</option>
+                                        <option value="Dicuci">Dicuci</option>
+                                        <option value="Dikeringkan">Dikeringkan</option>
+                                        <option value="Disetrika">Disetrika</option>
+                                        <option value="Siap Diambil">Siap Diambil</option>
+                                        <option value="Selesai">Selesai</option>
+                                        <option value="Dibatalkan">Dibatalkan</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Catatan Perubahan (Opsional):</label>
+                                    <input type="text" id="update_status_notes" class="form-control form-control-sm" placeholder="Contoh: Pakaian sudah selesai disetrika & wangi">
+                                </div>
+                                <button type="submit" id="btnUpdateStatus" class="btn btn-primary w-100 btn-sm py-2 fw-semibold">
+                                    <i class="fa-solid fa-rotate me-1"></i> Perbarui Status Pesanan
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- Modal Catat Pembayaran -->
+<div class="modal fade" id="modalPayOrder" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formPayOrder" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-cash-register text-success me-2"></i>Catat Pembayaran Laundry</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info py-2 small">
+                    Kode Order: <strong id="modal_order_code">-</strong><br>
+                    Pelanggan: <strong id="modal_customer_name">-</strong><br>
+                    Total Tagihan: <strong id="modal_total_bill" class="text-danger">-</strong>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Metode Pembayaran <span class="text-danger">*</span></label>
+                    <select id="modal_metode" class="form-select" required>
+                        <option value="Tunai">Tunai (Cash)</option>
+                        <option value="QRIS">QRIS</option>
+                        <option value="Transfer">Transfer Bank</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah Uang Diterima (Rp) <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light">Rp</span>
+                        <input type="number" id="modal_jumlah_bayar" class="form-control" required oninput="calcModalChange()">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kembalian</label>
+                    <input type="text" id="modal_kembalian_display" class="form-control bg-light fw-bold text-success" value="Rp 0" readonly>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-success btn-sm px-3">Konfirmasi Pembayaran</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+let currentOrderId = null;
+let currentTotalBill = 0;
+let currentOrderData = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = checkAuth(['tenant_admin', 'pegawai']);
+    if (!user) return;
+
+    initLayout('orders');
+
+    const params = new URLSearchParams(window.location.search);
+    currentOrderId = params.get('id');
+    if (!currentOrderId) {
+        window.location.href = '/pages/orders/index.html';
+        return;
+    }
+
+    loadOrderDetail();
+
+    // Form Update Status
+    document.getElementById('formUpdateStatus').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnUpdateStatus');
+        btn.disabled = true;
+
+        const body = {
+            status_pesanan: document.getElementById('update_status_val').value,
+            catatan_status: document.getElementById('update_status_notes').value.trim()
+        };
+
+        try {
+            const res = await api.patch(`/orders/${currentOrderId}/status`, body);
+            showAlert(res.message, 'success');
+            loadOrderDetail();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    // Form Pelunasan Pembayaran
+    document.getElementById('formPayOrder').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const bayar = parseFloat(document.getElementById('modal_jumlah_bayar').value) || 0;
+        if (bayar < currentTotalBill) {
+            alert(`Uang diterima kurang dari total tagihan (${formatRupiah(currentTotalBill)}).`);
+            return;
+        }
+
+        const body = {
+            order_id: currentOrderId,
+            metode_bayar: document.getElementById('modal_metode').value,
+            jumlah_bayar: bayar,
+            kembalian: Math.max(0, bayar - currentTotalBill)
+        };
+
+        try {
+            const res = await api.post('/payments', body);
+            showAlert(res.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('modalPayOrder')).hide();
+            loadOrderDetail();
+        } catch (err) {
+            alert(err.message);
+        }
+    });
+});
+
+async function loadOrderDetail() {
+    try {
+        const res = await api.get(`/orders/${currentOrderId}`);
+        const { order, items, payment } = res.data;
+        currentOrderData = order;
+        currentTotalBill = parseFloat(order.total_biaya);
+
+        // Header info
+        document.getElementById('dt-order-code').textContent = order.kode_order;
+        document.getElementById('dt-status-badge').innerHTML = getOrderStatusBadge(order.status_pesanan);
+        document.getElementById('dt-payment-badge').innerHTML = getPaymentStatusBadge(order.status_pembayaran);
+        document.getElementById('dt-created-at').textContent = formatDate(order.created_at);
+        document.getElementById('dt-cashier-name').textContent = order.nama_kasir;
+        document.getElementById('btnPrintNota').href = `/pages/orders/print.html?id=${order.order_id}`;
+
+        // Customer info
+        document.getElementById('dt-customer-name').textContent = order.nama_pelanggan;
+        document.getElementById('dt-customer-address').textContent = order.alamat || 'Tidak ada alamat';
+        document.getElementById('dt-customer-phone').textContent = order.no_telp;
+        document.getElementById('dt-date-in').textContent = formatDate(order.tanggal_masuk);
+        document.getElementById('dt-date-out').textContent = order.tanggal_selesai ? formatDate(order.tanggal_selesai) : '-';
+
+        const waText = encodeURIComponent(`Halo ${order.nama_pelanggan}, pesanan laundry Anda (${order.kode_order}) saat ini berstatus: ${order.status_pesanan}. Terima kasih!`);
+        document.getElementById('dt-wa-btn').href = `https://wa.me/${order.no_telp.replace(/[^0-9]/g, '')}?text=${waText}`;
+
+        // Items table
+        const tbody = document.getElementById('dt-items-body');
+        tbody.innerHTML = items.map((it, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td><span class="fw-bold text-dark">${it.nama_layanan}</span></td>
+                <td><span class="badge bg-light text-dark border">${parseFloat(it.jumlah)} ${it.satuan}</span></td>
+                <td>${formatRupiah(it.harga_satuan)}</td>
+                <td class="fw-bold text-primary">${formatRupiah(it.subtotal)}</td>
+                <td>${it.catatan_khusus || '-'}</td>
+            </tr>
+        `).join('');
+
+        document.getElementById('dt-total-biaya').textContent = formatRupiah(order.total_biaya);
+        document.getElementById('dt-order-notes').textContent = order.catatan || 'Tidak ada catatan';
+
+        // Status update dropdown
+        document.getElementById('update_status_val').value = order.status_pesanan;
+
+        // Payment Section
+        const payBox = document.getElementById('dt-payment-body');
+        document.getElementById('dt-payment-header-badge').innerHTML = getPaymentStatusBadge(order.status_pembayaran);
+
+        if (order.status_pembayaran === 'Lunas' && payment) {
+            payBox.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-sm-6 col-md-3">
+                        <small class="text-muted d-block">Metode Bayar:</small>
+                        <span class="fw-bold badge bg-primary">${payment.metode_bayar}</span>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <small class="text-muted d-block">Jumlah Bayar:</small>
+                        <span class="fw-bold text-success">${formatRupiah(payment.jumlah_bayar)}</span>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <small class="text-muted d-block">Kembalian:</small>
+                        <span class="fw-bold text-muted">${formatRupiah(payment.kembalian)}</span>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <small class="text-muted d-block">Diterima Kasir:</small>
+                        <span class="fw-semibold text-dark">${payment.nama_penerima}</span>
+                    </div>
+                    <div class="col-12 border-top pt-2 mt-2">
+                        <small class="text-muted">Dibayar pada: ${formatDate(payment.tanggal_bayar)}</small>
+                    </div>
+                </div>
+            `;
+        } else {
+            payBox.innerHTML = `
+                <div class="alert alert-warning d-flex align-items-center justify-content-between mb-0" role="alert">
+                    <div>
+                        <i class="fa-solid fa-clock me-1"></i> Pesanan ini <strong>Belum Lunas</strong>. Total tagihan: <strong>${formatRupiah(order.total_biaya)}</strong>
+                    </div>
+                    <button type="button" onclick="openPayModal()" class="btn btn-success btn-sm px-3">
+                        <i class="fa-solid fa-money-bill me-1"></i> Catat Pembayaran
+                    </button>
+                </div>
+            `;
+        }
+
+    } catch (err) {
+        showAlert('Gagal memuat detail pesanan: ' + err.message, 'danger');
+    }
+}
+
+function openPayModal() {
+    if (!currentOrderData) return;
+    document.getElementById('modal_order_code').textContent = currentOrderData.kode_order;
+    document.getElementById('modal_customer_name').textContent = currentOrderData.nama_pelanggan;
+    document.getElementById('modal_total_bill').textContent = formatRupiah(currentTotalBill);
+    document.getElementById('modal_jumlah_bayar').value = currentTotalBill;
+    calcModalChange();
+    new bootstrap.Modal(document.getElementById('modalPayOrder')).show();
+}
+
+function calcModalChange() {
+    const bayar = parseFloat(document.getElementById('modal_jumlah_bayar').value) || 0;
+    const kembalian = Math.max(0, bayar - currentTotalBill);
+    document.getElementById('modal_kembalian_display').value = formatRupiah(kembalian);
+}
+</script>
+</body>
+</html>
+
