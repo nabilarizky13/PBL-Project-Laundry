@@ -1,6 +1,6 @@
 /**
  * Skrip Pemasangan Database Sekali Jalan (npm run db:setup)
- * Membaca database/laundry.sql dan mengeksekusinya ke MySQL/MariaDB lokal maupun cloud.
+ * Membaca database/laundry.sql dan mengeksekusinya ke MySQL/MariaDB.
  */
 const fs = require('fs');
 const path = require('path');
@@ -41,38 +41,24 @@ function parseSqlWithDelimiter(sqlText) {
 }
 
 async function setupDatabase() {
-    const targetDb = process.env.DB_NAME || process.env.MYSQLDATABASE || 'laundry_multitenant';
     const sqlPath = path.join(__dirname, '../../database/laundry.sql');
-    let sqlContent = fs.readFileSync(sqlPath, 'utf8');
-
-    // Jika deploy di cloud (misal Railway/Aiven) dengan nama DB selain 'laundry_multitenant'
-    if (targetDb !== 'laundry_multitenant') {
-        sqlContent = sqlContent
-            .replace(/CREATE DATABASE IF NOT EXISTS `laundry_multitenant`[^;]*;/i, '')
-            .replace(/USE `laundry_multitenant`;/i, `USE \`${targetDb}\`;`);
-    }
-
+    const sqlContent = fs.readFileSync(sqlPath, 'utf8');
     const statements = parseSqlWithDelimiter(sqlContent);
 
-    const connConfig = {
-        host: process.env.DB_HOST || process.env.MYSQLHOST || 'localhost',
-        user: process.env.DB_USER || process.env.MYSQLUSER || 'root',
-        password: process.env.DB_PASS ?? process.env.MYSQLPASSWORD ?? '',
-        port: parseInt(process.env.DB_PORT || process.env.MYSQLPORT || '3306', 10),
+    const conn = await mysql.createConnection({
+        host: process.env.DB_HOST || 'localhost',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASS || '',
+        port: parseInt(process.env.DB_PORT || '3306', 10),
         multipleStatements: true
-    };
-    if (process.env.DB_SSL === 'true') {
-        connConfig.ssl = { rejectUnauthorized: false };
-    }
-
-    const conn = await mysql.createConnection(connConfig);
+    });
 
     try {
-        console.log(`[DB Setup] Menjalankan ${statements.length} perintah SQL ke '${targetDb}'...`);
+        console.log(`[DB Setup] Menjalankan ${statements.length} perintah SQL dari laundry.sql...`);
         for (const stmt of statements) {
             await conn.query(stmt);
         }
-        console.log(`[DB Setup] Database '${targetDb}' (24 tabel, views, functions, procedure, triggers & seed) berhasil dipasang!`);
+        console.log('[DB Setup] Database laundry_multitenant (24 tabel, views, functions, procedure, triggers & seed) berhasil dipasang!');
     } finally {
         await conn.end();
     }

@@ -316,7 +316,7 @@ async function restoreCustomer(id, name) {
 
 async function exportCustomers(format) {
     try {
-        const res = await fetch(`/api/customers/export?format=${format}`, {
+        const res = await fetch(`${API_BASE_URL}/customers/export?format=${format}`, {
             headers: { 'Authorization': `Bearer ${api.getToken()}` }
         });
         if (!res.ok) throw new Error('Gagal mengekspor data pelanggan.');

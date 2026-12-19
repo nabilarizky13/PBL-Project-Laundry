@@ -1,7 +1,9 @@
 /**
  * API Service Wrapper untuk Komunikasi Frontend ke Backend Node.js
  */
-const API_BASE_URL = window.APP_API_URL || localStorage.getItem('laundry_api_url') || '/api';
+const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? '/api'
+    : (window.APP_API_URL || localStorage.getItem('laundry_api_url') || 'https://values-set-keyboards-dosage.trycloudflare.com/api');
 
 const api = {
     getToken() {

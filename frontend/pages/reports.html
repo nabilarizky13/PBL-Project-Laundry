@@ -299,7 +299,7 @@ async function downloadCSV() {
     const startDate = document.getElementById('start_date').value;
     const endDate = document.getElementById('end_date').value;
     try {
-        const res = await fetch(`/api/reports/export-csv?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`, {
+        const res = await fetch(`${API_BASE_URL}/reports/export-csv?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`, {
             headers: { 'Authorization': `Bearer ${api.getToken()}` }
         });
         if (!res.ok) throw new Error('Gagal mengunduh laporan CSV.');
