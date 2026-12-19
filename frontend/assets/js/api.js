@@ -1,7 +1,7 @@
 /**
  * API Service Wrapper untuk Komunikasi Frontend ke Backend Node.js
  */
-const API_BASE_URL = '/api';
+const API_BASE_URL = window.APP_API_URL || localStorage.getItem('laundry_api_url') || '/api';
 
 const api = {
     getToken() {
@@ -50,7 +50,13 @@ const api = {
                 throw new Error('Sesi Anda telah kedaluwarsa. Silakan login kembali.');
             }
 
-            const data = await res.json();
+            const rawText = await res.text();
+            let data = {};
+            try {
+                data = rawText ? JSON.parse(rawText) : {};
+            } catch (parseErr) {
+                throw new Error('Server API tidak merespons JSON. Pastikan backend Node.js berjalan dan URL API sudah benar.');
+            }
             if (!res.ok) {
                 throw new Error(data.message || 'Terjadi kesalahan pada server.');
             }
