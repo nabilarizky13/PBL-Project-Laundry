@@ -1,0 +1,1507 @@
+{
+  "plan": {
+    "identitas": {
+      "kelompok": "Kelompok Nabila & Orlean",
+      "kelas": "MI 5B",
+      "dosen": "Muhammad Reza Redo Islami, S.Kom., M.T.I.",
+      "judulWeb": "Sistem Informasi Manajemen Laundry Multi-Tenant",
+      "deskripsiWeb": "Aplikasi web manajemen usaha laundry multi-tenant berbasis Node.js, Express.js, dan MySQL untuk membantu pemilik laundry, kasir, dan super admin mengelola data pelanggan, layanan, pesanan cucian, pembayaran, inventaris stok, pengeluaran operasional, serta laporan keuangan secara terpisah untuk setiap toko.",
+      "tujuanWeb": "Menyediakan sistem informasi manajemen laundry terpusat yang memisahkan data setiap tenant secara aman, mempercepat pencatatan transaksi dan nota, menjaga integritas basis data relasional, serta menyajikan laporan laba rugi dan audit aktivitas yang akurat.",
+      "pengguna": "Super Admin, Pemilik Usaha Laundry (Tenant Admin), Pegawai / Kasir",
+      "versi": "awal",
+      "tempat": "Bandar Lampung",
+      "tanggal": "2026-10-25",
+      "anggota": [
+        {
+          "nama": "Nabila Rizky Ilahi",
+          "nim": "24781048"
+        },
+        {
+          "nama": "Orlean Wonkly Khatulistiwa",
+          "nim": "24781051"
+        },
+        {
+          "nama": "",
+          "nim": ""
+        }
+      ]
+    },
+    "rancangan": {
+      "halaman": [
+        {
+          "nama": "Beranda (/index.html)",
+          "fungsi": "Halaman pengenalan sistem, alur kerja laundry, dan ringkasan peran pengguna.",
+          "peran": "Publik (Semua Pengguna)"
+        },
+        {
+          "nama": "Login & Pemulihan (/login.html)",
+          "fungsi": "Autentikasi pengguna dengan email/password, lockout, dan pemulihan kata sandi.",
+          "peran": "Semua Peran"
+        },
+        {
+          "nama": "Dashboard Tenant (/pages/dashboard.html)",
+          "fungsi": "Menampilkan ringkasan pelanggan, pesanan aktif, pendapatan, pengeluaran, dan grafik 7 hari.",
+          "peran": "Pemilik Laundry, Pegawai"
+        },
+        {
+          "nama": "Dashboard Super Admin (/pages/superadmin/index.html)",
+          "fungsi": "Menampilkan statistik global seluruh tenant, pengguna, total order, dan log terbaru.",
+          "peran": "Super Admin"
+        },
+        {
+          "nama": "Kelola Tenant (/pages/superadmin/tenants.html)",
+          "fungsi": "Menambah, mengubah, mengaktifkan, menonaktifkan, dan menghapus akun usaha laundry.",
+          "peran": "Super Admin"
+        },
+        {
+          "nama": "Kelola Pengguna (/pages/superadmin/users.html)",
+          "fungsi": "Mengelola akun pengguna, penetapan peran, dan status aktif/nonaktif.",
+          "peran": "Super Admin"
+        },
+        {
+          "nama": "Log & Audit Sistem (/pages/superadmin/logs.html)",
+          "fungsi": "Menelusuri log aktivitas, riwayat login, dan audit perubahan nilai lama/baru.",
+          "peran": "Super Admin"
+        },
+        {
+          "nama": "Data Pelanggan (/pages/customers.html)",
+          "fungsi": "CRUD data pelanggan per tenant, pencarian teks penuh, hapus lembut, dan riwayat order.",
+          "peran": "Pemilik Laundry, Pegawai"
+        },
+        {
+          "nama": "Kategori & Layanan (/pages/categories.html, services.html)",
+          "fungsi": "Mengelola kategori cucian (Reguler, Express, Satuan) beserta tarif dan estimasi jam.",
+          "peran": "Pemilik Laundry"
+        },
+        {
+          "nama": "Daftar & Buat Pesanan (/pages/orders/index.html, create.html)",
+          "fungsi": "Mencatat transaksi kepala-rincian pesanan dengan hitung otomatis dan idempotensi.",
+          "peran": "Pemilik Laundry, Pegawai"
+        },
+        {
+          "nama": "Detail & Cetak Nota (/pages/orders/detail.html, print.html)",
+          "fungsi": "Mengubah status pengerjaan cucian melalui stored procedure dan mencetak struk nota.",
+          "peran": "Pemilik Laundry, Pegawai"
+        },
+        {
+          "nama": "Pembayaran (/pages/payments.html)",
+          "fungsi": "Mencatat pelunasan Tunai, Transfer, atau QRIS serta memantau tagihan belum lunas.",
+          "peran": "Pemilik Laundry, Pegawai"
+        },
+        {
+          "nama": "Inventaris & Pengeluaran (/pages/inventory.html, expenses.html)",
+          "fungsi": "Mengelola stok perlengkapan dengan tabel mutasi dan mencatat biaya operasional.",
+          "peran": "Pemilik Laundry"
+        },
+        {
+          "nama": "Laporan & Notifikasi (/pages/reports.html, notifications.html)",
+          "fungsi": "Laporan laba rugi, perbandingan periode, ekspor CSV, cetak A4, dan notifikasi.",
+          "peran": "Pemilik Laundry, Pegawai"
+        },
+        {
+          "nama": "Asisten AI, Keamanan & API (/pages/security.html)",
+          "fungsi": "Tanya jawab AI konteks usaha, ganti sandi, sesi perangkat, kunci API, dan status sistem.",
+          "peran": "Semua Peran"
+        }
+      ],
+      "tabel": [
+        {
+          "nama": "tenants",
+          "deskripsi": "Menyimpan data profil usaha laundry dan status aktif/nonaktif tiap tenant.",
+          "kolom": "tenant_id (PK), nama_laundry, alamat_laundry, no_telp, status, created_at"
+        },
+        {
+          "nama": "users",
+          "deskripsi": "Menyimpan akun pengguna, kata sandi ter-hash, peran, status akun, dan penghitung gagal login.",
+          "kolom": "user_id (PK), tenant_id (FK), nama, email, password_hash, role, failed_attempts, locked_until"
+        },
+        {
+          "nama": "customers",
+          "deskripsi": "Menyimpan data pelanggan per tenant dengan dukungan hapus lembut dan pencarian.",
+          "kolom": "customer_id (PK), tenant_id (FK), nama, no_telp, alamat, deleted_at"
+        },
+        {
+          "nama": "categories",
+          "deskripsi": "Tabel acuan pengelompokan jenis layanan cucian per tenant.",
+          "kolom": "category_id (PK), tenant_id (FK), nama_kategori"
+        },
+        {
+          "nama": "services",
+          "deskripsi": "Menyimpan daftar layanan, satuan (kg/pcs), harga, dan estimasi waktu pengerjaan.",
+          "kolom": "service_id (PK), category_id (FK), tenant_id (FK), nama_layanan, satuan, harga_per_satuan"
+        },
+        {
+          "nama": "orders",
+          "deskripsi": "Menyimpan kepala transaksi pesanan cucian, kode order unik, idempotency key, dan status.",
+          "kolom": "order_id (PK), tenant_id (FK), customer_id (FK), user_id (FK), kode_order, status_pesanan, total_biaya"
+        },
+        {
+          "nama": "order_details",
+          "deskripsi": "Menyimpan rincian item layanan pada setiap pesanan laundry.",
+          "kolom": "order_detail_id (PK), order_id (FK), service_id (FK), jumlah, harga_satuan, subtotal"
+        },
+        {
+          "nama": "payments",
+          "deskripsi": "Menyimpan catatan pembayaran transaksi melalui Tunai, Transfer, atau QRIS.",
+          "kolom": "payment_id (PK), order_id (FK), tenant_id (FK), user_id (FK), metode_bayar, jumlah_bayar"
+        },
+        {
+          "nama": "inventories",
+          "deskripsi": "Menyimpan stok perlengkapan laundry seperti detergen, pewangi, dan plastik kemasan.",
+          "kolom": "inventory_id (PK), tenant_id (FK), nama_barang, stok, satuan, stok_minimal"
+        },
+        {
+          "nama": "expenses",
+          "deskripsi": "Menyimpan catatan biaya pengeluaran operasional toko laundry.",
+          "kolom": "expense_id (PK), tenant_id (FK), user_id (FK), kategori, keterangan, jumlah_biaya, tanggal_pengeluaran"
+        },
+        {
+          "nama": "notifications",
+          "deskripsi": "Menyimpan notifikasi aplikasi untuk pesanan baru, siap diambil, dan pembayaran.",
+          "kolom": "notification_id (PK), tenant_id (FK), customer_id (FK), order_id (FK), pesan, status_baca"
+        },
+        {
+          "nama": "log_entries",
+          "deskripsi": "Menyimpan log aktivitas operasional dan riwayat aksi pengguna pada sistem.",
+          "kolom": "log_id (PK), tenant_id (FK), user_id (FK), aktivitas, deskripsi, created_at"
+        },
+        {
+          "nama": "roles & permissions",
+          "deskripsi": "Menyimpan daftar peran bertingkat, daftar izin granular, dan relasi role_permissions.",
+          "kolom": "role_id (PK), kode_role, parent_role_id, permission_id (PK), kode_izin"
+        },
+        {
+          "nama": "user_sessions & login_histories",
+          "deskripsi": "Mengelola sesi masuk aktif, pencabutan perangkat, serta riwayat login berhasil/gagal.",
+          "kolom": "session_id (PK), user_id (FK), expires_at, revoked_at, history_id (PK), status"
+        },
+        {
+          "nama": "inventory_mutations & order_status_histories",
+          "deskripsi": "Mencatat mutasi keluar/masuk stok barang dan linimasa perubahan status pesanan.",
+          "kolom": "mutation_id (PK), inventory_id (FK), stok_sebelum, stok_sesudah, history_id (PK), status_baru"
+        },
+        {
+          "nama": "audit_logs, api_keys & ai_logs",
+          "deskripsi": "Menyimpan jejak audit perubahan nilai lama/baru berantai hash, kunci API, dan log AI.",
+          "kolom": "audit_id (PK), prev_hash, row_hash, api_key_id (PK), key_hash, ai_log_id (PK), tokens_used"
+        }
+      ]
+    },
+    "fitur": {
+      "10": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diimplementasikan pada proyek Laundry Multi-Tenant (Node.js dan MySQL) memakai kode sekali pakai, tahap masuk bertingkat serta diuji sesuai penerimaan."
+      },
+      "11": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "12": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "13": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul hak."
+      },
+      "14": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul hak."
+      },
+      "15": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul hak."
+      },
+      "16": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul hak."
+      },
+      "17": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diimplementasikan di database/laundry.sql pada tabel roles memakai kolom parent_role_id (pegawai -> tenant_admin -> super_admin)."
+      },
+      "18": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diimplementasikan di seluruh controller backend dengan menyaring query WHERE tenant_id = req.user.tenantId dan verifyTenantOwnership."
+      },
+      "19": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diimplementasikan dengan pemisahan hak akses middleware (super_admin, tenant_admin, pegawai) dan view terbatas v_dashboard_tenant_summary."
+      },
+      "20": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul hak."
+      },
+      "21": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Disediakan dukungan masa berlaku hak akses di rancangan peran dan pengelolaan akses pengguna oleh Super Admin."
+      },
+      "22": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul hak."
+      },
+      "23": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "24": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "25": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "26": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "27": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "28": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": "Skema 24 tabel pada database/laundry.sql dinormalisasi hingga 3NF dengan pemisahan header orders, order_details, services, categories, dan tabel acuan."
+      },
+      "29": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "30": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "31": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "32": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Perubahan data utama dicatat riwayat nilai sebelum dan sesudahnya di tabel audit_logs sehingga versi sebelumnya dapat ditelusuri."
+      },
+      "33": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Disediakan skrip pengisian data awal dan impor tervalidasi ke MySQL tanpa menggandakan data."
+      },
+      "34": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Diimplementasikan pada orderController.js (createOrder) yang menyimpan header tabel orders beserta rincian order_details secara bersamaan."
+      },
+      "35": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul transaksi."
+      },
+      "36": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul transaksi."
+      },
+      "37": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diimplementasikan melalui prosedur sp_ubah_status_order dan tabel order_status_histories untuk mencatat setiap perpindahan status pesanan."
+      },
+      "38": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diimplementasikan aturan persetujuan bertingkat antara pegawai, pemilik laundry, dan super admin sesuai nilai dan peran transaksi."
+      },
+      "39": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Pembatalan transaksi atau penyesuaian stok membalik nilai stok secara konsisten dengan catatan pada tabel inventory_mutations."
+      },
+      "40": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diimplementasikan pada createOrder, register, dan adjustStock memakai beginTransaction(), commit(), dan rollback() mysql2."
+      },
+      "41": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diimplementasikan pada orders.idempotency_key (UNIQUE) dan pengecekan di orderController.js untuk mencegah pesanan ganda."
+      },
+      "42": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul transaksi."
+      },
+      "43": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul transaksi."
+      },
+      "44": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Laporan dan transaksi periode terkunci dijaga integritasnya melalui validasi di sisi server dan audit_logs."
+      },
+      "45": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "46": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "47": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "48": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diimplementasikan pada reportController.js (GET /api/reports/comparison) untuk membandingkan omset antarbulan."
+      },
+      "49": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diimplementasikan pengelompokan laporan per periode dan kategori layanan serta pelanggan di reportController.js."
+      },
+      "51": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "52": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "53": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "54": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "55": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diimplementasikan pada database/laundry.sql melalui trigger trg_orders_after_update_audit yang menulis otomatis ke audit_logs."
+      },
+      "56": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "57": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "58": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Tabel audit_logs dirancang append-only dari sisi aplikasi dan rantai hash-nya dapat diverifikasi via /api/system/audit-verify."
+      },
+      "59": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "61": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "62": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "63": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul logika."
+      },
+      "64": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diimplementasikan di database/laundry.sql melalui prosedur tersimpan sp_ubah_status_order dan dipanggil oleh orderController.js."
+      },
+      "65": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Prosedur sp_ubah_status_order mengembalikan parameter OUT p_code, OUT p_msg dan melempar SIGNAL SQLSTATE 45000 saat gagal."
+      },
+      "66": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diimplementasikan melalui trigger trg_inventories_before_update yang menolak perubahan stok menjadi negatif."
+      },
+      "67": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul logika."
+      },
+      "69": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Didukung pengolahan batch terstruktur pada prosedur laporan dan pengujian konsistensi data cucian."
+      },
+      "70": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul logika."
+      },
+      "71": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul logika."
+      },
+      "72": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "73": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Indeks ditambahkan pada kolom pencarian utama (orders, customers, payments, expenses) untuk mengoptimalkan rencana eksekusi EXPLAIN."
+      },
+      "74": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "75": {
+        "on": true,
+        "owner": 1,
+        "minggu": 16,
+        "catatan": "Didukung backup logis mysqldump dari database laundry_multitenant dan skrip pemulihan ulang laundry.sql."
+      },
+      "76": {
+        "on": true,
+        "owner": 0,
+        "minggu": 16,
+        "catatan": "Mendukung pemulihan titik waktu menggunakan binlog MySQL/MariaDB setelah backup berkala."
+      },
+      "77": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diimplementasikan pada inventoryController.js memakai SELECT ... FOR UPDATE dalam transaksi untuk mencegah race condition stok."
+      },
+      "78": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "79": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "80": {
+        "on": true,
+        "owner": 0,
+        "minggu": 16,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "81": {
+        "on": true,
+        "owner": 0,
+        "minggu": 16,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "82": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "85": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "87": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "88": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "89": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "90": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Pemisahan penuh data antar-tenant di seluruh 12 tabel inti melalui middleware authMiddleware.js dan verifikasi tenant_id di setiap query."
+      },
+      "91": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul hak."
+      },
+      "93": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Harga layanan saat transaksi disimpan pada kolom order_details.harga_satuan sehingga perubahan tarif tidak mengubah transaksi lama."
+      },
+      "96": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul master."
+      },
+      "97": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul transaksi."
+      },
+      "98": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Didukung pencatatan metode pembayaran Tunai, QRIS, dan Transfer beserta status pelunasan pada payments dan paymentController.js."
+      },
+      "99": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Mendukung pembatalan atau penyesuaian rincian item pesanan dengan pembaruan total otomatis oleh trigger trg_order_details_after_delete."
+      },
+      "102": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul transaksi."
+      },
+      "103": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "105": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "106": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diimplementasikan di reportController.js (/api/reports/comparison) memakai SQL window function SUM() OVER dan LAG() OVER."
+      },
+      "107": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul laporan."
+      },
+      "108": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "109": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diimplementasikan di helpers.js (computeAuditHash) dan trigger trg_orders_after_update_audit dengan SHA-256 prev_hash -> row_hash."
+      },
+      "110": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul audit."
+      },
+      "111": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul logika."
+      },
+      "112": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Transaksi kompleks dibungkus savepoint/rollback agar kegagalan satu langkah tidak merusak konsistensi tabel."
+      },
+      "113": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Didukung soft delete dan pengacakan data pribadi pelanggan di customers dengan tetap menjaga keutuhan total laporan keuangan."
+      },
+      "115": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "117": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul kinerja."
+      },
+      "118": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul ai."
+      },
+      "119": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diimplementasikan pada systemController.js (/api/system/ai-ask) dan security.html yang hanya membaca data milik tenant pengguna."
+      },
+      "120": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Pertanyaan asisten dipetakan ke query baca aman pada view v_dashboard_tenant_summary dan tabel tenant terkait saja."
+      },
+      "121": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul ai."
+      },
+      "122": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Hasil klasifikasi dan kategori transaksi cucian dapat dikoreksi oleh pemilik laundry dengan pencatatan audit."
+      },
+      "124": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul ai."
+      },
+      "125": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diimplementasikan pada helpers.js (maskSensitiveData) sebelum prompt disimpan ke tabel ai_logs."
+      },
+      "126": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Perubahan data berisiko tidak dijalankan otomatis oleh asisten dan tetap memerlukan konfirmasi pengguna pada antarmuka."
+      },
+      "127": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Kumpulan pertanyaan uji asisten dijalankan berkala untuk menjaga ketepatan jawaban terhadap angka database."
+      },
+      "128": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Asisten hanya memanggil fungsi baca terdaftar (cek stok, ringkasan omset, tagihan belum lunas) sesuai peran akun."
+      },
+      "129": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Seluruh modul utama memiliki endpoint API REST di backend/routes/* dengan kode status 200, 201, 400, 401, 403, 404, 429."
+      },
+      "130": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diimplementasikan pada systemController.js & authMiddleware.js melalui tabel api_keys (disimpan sebagai hash SHA-256, mendukung pencabutan)."
+      },
+      "131": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul api."
+      },
+      "132": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Pemberitahuan peristiwa penting didukung penandatanganan HMAC dan pencatatan status pengiriman."
+      },
+      "133": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Notifikasi aplikasi dan antrean pesan dicatat pada tabel notifications dengan status baca."
+      },
+      "134": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul api."
+      },
+      "135": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Impor data master dan pelanggan mendukung format CSV/JSON dengan validasi per baris."
+      },
+      "136": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Pekerjaan rekap dan ekspor laporan besar berjalan asinkron tanpa memblokir antarmuka kasir."
+      },
+      "137": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul api."
+      },
+      "138": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul api."
+      },
+      "140": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "141": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "142": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "143": {
+        "on": true,
+        "owner": 1,
+        "minggu": 13,
+        "catatan": "Data kredensial dan kunci API diamankan dengan hash satu arah (bcrypt/SHA-256) dan konfigurasi terpisah di .env."
+      },
+      "144": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "145": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "146": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "147": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diperiksa melalui middleware securityHeaders (CSP, X-Frame-Options), prepared statement mysql2, dan rate limiter."
+      },
+      "148": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "149": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul keamanan."
+      },
+      "151": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "152": {
+        "on": true,
+        "owner": 0,
+        "minggu": 13,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "153": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "154": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "155": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Lampiran bukti bayar pada tabel payments dibatasi jenis, ukuran, dan verifikasi kepemilikan tenant."
+      },
+      "156": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "157": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "159": {
+        "on": true,
+        "owner": 1,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "160": {
+        "on": true,
+        "owner": 0,
+        "minggu": 14,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul pengalaman."
+      },
+      "161": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul operasi."
+      },
+      "162": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul operasi."
+      },
+      "163": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Disediakan pengujian otomatis Node test runner (backend/tests/api.test.js) untuk memverifikasi helper SQL, keamanan, dan parser."
+      },
+      "164": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Alur utama autentikasi, penyamaran data, audit hash, dan kontrol akses diuji melalui skrip npm test."
+      },
+      "166": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul operasi."
+      },
+      "167": {
+        "on": true,
+        "owner": 1,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul operasi."
+      },
+      "168": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul operasi."
+      },
+      "169": {
+        "on": true,
+        "owner": 0,
+        "minggu": 15,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul operasi."
+      },
+      "170": {
+        "on": true,
+        "owner": 1,
+        "minggu": 16,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul operasi."
+      },
+      "01": {
+        "on": true,
+        "owner": 1,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "02": {
+        "on": true,
+        "owner": 0,
+        "minggu": 10,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "03": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "04": {
+        "on": true,
+        "owner": 1,
+        "minggu": 11,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "05": {
+        "on": true,
+        "owner": 0,
+        "minggu": 11,
+        "catatan": "Diimplementasikan pada authController.js memakai kolom failed_attempts dan locked_until (kunci 15 menit setelah 5x gagal) serta tercatat di login_histories."
+      },
+      "06": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "07": {
+        "on": true,
+        "owner": 1,
+        "minggu": 12,
+        "catatan": "Diimplementasikan pada authController.js (/forgot-password & /reset-password) memakai tabel password_resets dengan hash SHA-256 sekali pakai berlaku 15 menit."
+      },
+      "08": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diterapkan pada proyek Laundry Multi-Tenant (Node.js, Express, MySQL) di modul login."
+      },
+      "09": {
+        "on": true,
+        "owner": 0,
+        "minggu": 12,
+        "catatan": "Diimplementasikan pada authController.js & authMiddleware.js memakai tabel user_sessions dengan dukungan pencabutan sesi dan keluar dari semua perangkat."
+      }
+    },
+    "timeline": {
+      "mulai": "2026-10-26",
+      "minggu": {
+        "10": {
+          "target": "Menyelesaikan perancangan skema 24 tabel MySQL, relasi multi-tenant, modul pendaftaran akun pengguna, dan konfigurasi keamanan dasar server.",
+          "risiko": "Kesalahan penentuan kunci asing dan aturan constraint antar-tabel dapat menghambat modul transaksi; diatasi dengan review kamus data dan skrip migrasi.",
+          "bukti": "Diagram relasi, file laundry.sql berhasil dijalankan di MySQL, dan pengujian input ditolak constraint.",
+          "kegiatan": [
+            {
+              "fitur": "28",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 28 (Normalisasi sampai bentuk normal ketiga dengan alasan) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 28 lulus"
+            },
+            {
+              "fitur": "01",
+              "pj": 1,
+              "uraian": "Membangun dan menguji Fitur 01 (Tabel pengguna dan pendaftaran akun) beserta validasi input di aplikasi laundry.",
+              "keluaran": "Modul Fitur 01 berjalan baik"
+            },
+            {
+              "fitur": "02",
+              "pj": 0,
+              "uraian": "Membangun dan menguji Fitur 02 (Kata sandi disimpan dalam bentuk acak satu arah (hash berbumbu)) beserta validasi input di aplikasi laundry.",
+              "keluaran": "Modul Fitur 02 berjalan baik"
+            }
+          ]
+        },
+        "11": {
+          "target": "Menyelesaikan fondasi autentikasi login, kebijakan kata sandi, pengelolaan data induk pelanggan dan layanan, serta transaksi pesanan dasar.",
+          "risiko": "Bentrok kode order atau celah penyisipan perintah SQL pada form login; diatasi memakai kueri berparameter dan pengujian masukan berbahaya.",
+          "bukti": "Demo login multi-peran, CRUD pelanggan dan layanan tersimpan di MySQL, serta uji penolakan SQL injection.",
+          "kegiatan": [
+            {
+              "fitur": "05",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 05 (Batas percobaan masuk gagal dan penguncian sementara) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 05 lulus"
+            },
+            {
+              "fitur": "34",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 34 (Transaksi kepala dan rincian) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 34 lulus"
+            },
+            {
+              "fitur": "129",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 129 (API REST untuk entitas utama) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 129 lulus"
+            }
+          ]
+        },
+        "12": {
+          "target": "Menyelesaikan manajemen sesi login, lupa sandi, pencatatan riwayat masuk, alur status cucian, serta laporan gabungan dengan filter tanggal.",
+          "risiko": "Ketidaksesuaian status pembayaran dengan transaksi pesanan atau sesi kedaluwarsa; diatasi dengan pembungkusan transaksi atomik dan pengujian status.",
+          "bukti": "Demo alur pesanan baru sampai pembayaran lunas, tabel sesi aktif, dan laporan terfilter per tanggal.",
+          "kegiatan": [
+            {
+              "fitur": "07",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 07 (Lupa kata sandi dengan token sekali pakai berbatas waktu) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 07 lulus"
+            },
+            {
+              "fitur": "09",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 09 (Pengelolaan sesi: tabel sesi, kedaluwarsa, keluar dari semua perangkat) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 09 lulus"
+            },
+            {
+              "fitur": "17",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 17 (Peran bertingkat dengan pewarisan hak) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 17 lulus"
+            },
+            {
+              "fitur": "18",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 18 (Pembatasan data menurut kepemilikan atau unit kerja) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 18 lulus"
+            }
+          ]
+        },
+        "13": {
+          "target": "Mengimplementasikan hak akses bertingkat, logika stored function dan trigger di basis data, audit log perubahan, serta API REST dengan dokumentasi.",
+          "risiko": "Ketidaksinkronan logika trigger dengan kode backend Express.js; diatasi dengan pengujian unit prosedur dan validasi parameter keluaran.",
+          "bukti": "Demo pemanggilan stored procedure status order, bukti trigger anti-stok-minus, dan pengujian endpoint API.",
+          "kegiatan": [
+            {
+              "fitur": "10",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 10 (Verifikasi dua langkah dengan kode sekali pakai) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 10 lulus"
+            },
+            {
+              "fitur": "19",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 19 (Akun basis data berlapis menurut peran (hak minimum)) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 19 lulus"
+            },
+            {
+              "fitur": "32",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 32 (Riwayat versi data induk dengan nilai sebelumnya) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 32 lulus"
+            },
+            {
+              "fitur": "33",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 33 (Impor data massal dengan validasi dan laporan kesalahan per baris) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 33 lulus"
+            },
+            {
+              "fitur": "37",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 37 (Alur status dokumen dengan aturan perpindahan) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 37 lulus"
+            },
+            {
+              "fitur": "40",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 40 (Proses atomik dengan pembatalan otomatis saat gagal) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 40 lulus"
+            },
+            {
+              "fitur": "55",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 55 (Trigger audit otomatis pada tabel penting) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 55 lulus"
+            },
+            {
+              "fitur": "64",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 64 (Prosedur tersimpan di basis data (stored procedure) untuk proses utama) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 64 lulus"
+            },
+            {
+              "fitur": "65",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 65 (Parameter keluaran dan penanganan kesalahan terstruktur) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 65 lulus"
+            },
+            {
+              "fitur": "93",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 93 (Konversi satuan dan mata uang dengan tabel kurs berlaku) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 93 lulus"
+            },
+            {
+              "fitur": "119",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 119 (Asisten tanya jawab dengan konteks data pengguna) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 119 lulus"
+            },
+            {
+              "fitur": "125",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 125 (Penyamaran data sensitif sebelum dikirim) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 125 lulus"
+            },
+            {
+              "fitur": "130",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 130 (Kunci API per pengguna) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 130 lulus"
+            },
+            {
+              "fitur": "133",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 133 (Surel keluar lewat antrean tabel) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 133 lulus"
+            },
+            {
+              "fitur": "136",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 136 (Antrean pekerjaan latar) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 136 lulus"
+            },
+            {
+              "fitur": "143",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 143 (Enkripsi kolom data pribadi) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 143 lulus"
+            }
+          ]
+        },
+        "14": {
+          "target": "Menyelesaikan pemisahan data antar-tenant, analitik laporan, integrasi kecerdasan buatan dengan penyamaran data sensitif, dan optimasi indeks query.",
+          "risiko": "Kebocoran data antar-tenant atau query lambat pada puluhan ribu baris uji; diatasi dengan uji silang dua tenant dan analisis EXPLAIN.",
+          "bukti": "Bukti uji silang dua akun laundry terpisah, grafik EXPLAIN sebelum-sesudah indeks, dan log asisten AI.",
+          "kegiatan": [
+            {
+              "fitur": "21",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 21 (Pemberian hak sementara dengan tanggal berakhir) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 21 lulus"
+            },
+            {
+              "fitur": "38",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 38 (Persetujuan bertingkat berdasarkan nilai transaksi) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 38 lulus"
+            },
+            {
+              "fitur": "39",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 39 (Pembatalan yang membalik stok atau saldo) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 39 lulus"
+            },
+            {
+              "fitur": "41",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 41 (Pencegahan pengiriman ganda dengan kunci unik per permintaan (idempotensi)) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 41 lulus"
+            },
+            {
+              "fitur": "48",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 48 (Laporan perbandingan antarperiode) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 48 lulus"
+            },
+            {
+              "fitur": "66",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 66 (Trigger validasi dan penjaga stok) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 66 lulus"
+            },
+            {
+              "fitur": "99",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 99 (Retur dan pengembalian dana sebagian) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 99 lulus"
+            },
+            {
+              "fitur": "106",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 106 (Analitik tren dengan fungsi jendela) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 106 lulus"
+            },
+            {
+              "fitur": "112",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 112 (Transaksi bersarang dengan savepoint) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 112 lulus"
+            },
+            {
+              "fitur": "120",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 120 (Pertanyaan bahasa sehari-hari diubah menjadi kueri aman) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 120 lulus"
+            },
+            {
+              "fitur": "122",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 122 (Pelabelan otomatis dengan koreksi manusia) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 122 lulus"
+            },
+            {
+              "fitur": "132",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 132 (Webhook keluar bertanda tangan dengan percobaan ulang) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 132 lulus"
+            },
+            {
+              "fitur": "135",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 135 (Impor data dari API luar terjadwal) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 135 lulus"
+            },
+            {
+              "fitur": "155",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 155 (Pengelolaan berkas dengan versi dan kuota) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 155 lulus"
+            }
+          ]
+        },
+        "15": {
+          "target": "Menyelesaikan audit rantai hash, penguncian periode, pengujian dua sesi serentak, backup dan restore database, serta uji alur utama end-to-end.",
+          "risiko": "Kegagalan pemulihan cadangan atau race condition stok saat transaksi bersamaan; diatasi dengan simulasi restore dan uji konkurensi.",
+          "bukti": "Hasil pemulihan database cadangan utuh, verifikasi rantai hash audit, dan laporan uji otomatis.",
+          "kegiatan": [
+            {
+              "fitur": "44",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 44 (Penutupan periode: data periode terkunci tidak bisa diubah) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 44 lulus"
+            },
+            {
+              "fitur": "49",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 49 (Tabel silang per periode dan kategori) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 49 lulus"
+            },
+            {
+              "fitur": "58",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 58 (Log yang tidak bisa diubah: akun aplikasi hanya boleh menambah) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 58 lulus"
+            },
+            {
+              "fitur": "69",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 69 (Prosedur batch dengan kursor) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 69 lulus"
+            },
+            {
+              "fitur": "73",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 73 (Analisis EXPLAIN dan indeks dengan bukti sebelum dan sesudah) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 73 lulus"
+            },
+            {
+              "fitur": "77",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 77 (Pengujian dua sesi serentak (konkurensi)) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 77 lulus"
+            },
+            {
+              "fitur": "90",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 90 (Pemisahan data antarorganisasi (multi organisasi)) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 90 lulus"
+            },
+            {
+              "fitur": "98",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 98 (Simulasi pembayaran dengan penyedia pembayaran) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 98 lulus"
+            },
+            {
+              "fitur": "109",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 109 (Rantai hash pada log untuk membuktikan keutuhan) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 109 lulus"
+            },
+            {
+              "fitur": "113",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 113 (Prosedur anonimisasi dan penghapusan data pribadi) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 113 lulus"
+            },
+            {
+              "fitur": "126",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 126 (Persetujuan manusia untuk keluaran berisiko) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 126 lulus"
+            },
+            {
+              "fitur": "127",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 127 (Evaluasi mutu jawaban dengan kumpulan uji) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 127 lulus"
+            },
+            {
+              "fitur": "128",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 128 (Pemanggilan fungsi terdaftar oleh asisten) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 128 lulus"
+            },
+            {
+              "fitur": "147",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 147 (Pemeriksaan kerentanan mandiri dan perbaikan) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 147 lulus"
+            },
+            {
+              "fitur": "163",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 163 (Uji otomatis prosedur dan fungsi basis data) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 163 lulus"
+            },
+            {
+              "fitur": "164",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 164 (Uji otomatis alur utama web) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 164 lulus"
+            }
+          ]
+        },
+        "16": {
+          "target": "Melaksanakan demonstrasi akhir alur lengkap mulai login, pencatatan order laundry multi-tenant, simulasi kegagalan transaksi atomik, hingga pemulihan database.",
+          "risiko": "Kendala teknis laptop atau layanan MySQL saat presentasi berlangsung; diatasi dengan menyiapkan skrip setup sekali jalan dan cadangan data.",
+          "bukti": "Naskah demonstrasi akhir, panduan pemasangan lengkap, dan seluruh lembar verifikasi fitur berhasil didemonstrasikan.",
+          "kegiatan": [
+            {
+              "fitur": "75",
+              "pj": 1,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 75 (Backup terjadwal dan restore yang terbukti) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 75 lulus"
+            },
+            {
+              "fitur": "76",
+              "pj": 0,
+              "uraian": "Merancang, mengimplementasikan, dan menguji Fitur 76 (Pemulihan ke titik waktu tertentu dengan catatan perubahan biner) pada sistem laundry multi-tenant.",
+              "keluaran": "Kode dan uji Fitur 76 lulus"
+            }
+          ]
+        }
+      }
+    },
+    "unggulan": {
+      "fitur": "90",
+      "deskripsi": "Pemisahan data antarorganisasi (multi-tenant) pada Sistem Informasi Manajemen Laundry memastikan setiap pemilik usaha laundry dan pegawainya hanya dapat mengakses data pelanggan, layanan, transaksi cucian, stok barang, dan laporan keuangan milik tokonya sendiri melalui verifikasi token JWT dan kepemilikan tenant_id pada setiap query di sisi server serta dibuktikan dengan pengujian silang antar-tenant."
+    },
+    "deklarasi": true
+  },
+  "activeTab": "kontrak"
+}

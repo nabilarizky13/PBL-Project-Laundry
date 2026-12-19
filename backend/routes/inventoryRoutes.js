@@ -6,10 +6,10 @@ const { authenticateToken, requireTenantAdmin } = require('../middleware/authMid
 router.use(authenticateToken, requireTenantAdmin);
 
 router.get('/', inventoryController.getInventories);
+router.get('/:id/mutations', inventoryController.getMutations);
 router.post('/', inventoryController.createInventory);
 router.put('/:id', inventoryController.updateInventory);
 router.patch('/:id/adjust', inventoryController.adjustStock);
 router.delete('/:id', inventoryController.deleteInventory);
 
 module.exports = router;
-

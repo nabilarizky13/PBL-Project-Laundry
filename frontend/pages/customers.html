@@ -23,7 +23,16 @@
                     <h4 class="fw-bold mb-1">Data Pelanggan Laundry</h4>
                     <p class="text-muted small mb-0">Kelola informasi kontak dan riwayat transaksi cucian pelanggan.</p>
                 </div>
-                <div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" id="btnToggleDeleted" onclick="toggleDeletedView()" class="btn btn-outline-secondary btn-sm px-3">
+                        <i class="fa-solid fa-box-archive me-1"></i> Arsip Terhapus
+                    </button>
+                    <button type="button" onclick="exportCustomers('csv')" class="btn btn-outline-success btn-sm px-3">
+                        <i class="fa-solid fa-file-csv me-1"></i> Ekspor CSV
+                    </button>
+                    <button type="button" onclick="exportCustomers('json')" class="btn btn-outline-secondary btn-sm px-3">
+                        <i class="fa-solid fa-file-code me-1"></i> JSON
+                    </button>
                     <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalAddCustomer">
                         <i class="fa-solid fa-user-plus me-1"></i> Tambah Pelanggan
                     </button>
@@ -176,6 +185,7 @@
 <script src="/assets/js/layout.js"></script>
 <script>
 let customersList = [];
+let showingDeleted = false;
 
 document.addEventListener('DOMContentLoaded', () => {
     const user = checkAuth(['tenant_admin', 'pegawai']);
@@ -231,9 +241,9 @@ document.addEventListener('DOMContentLoaded', () => {
 async function loadCustomers() {
     try {
         const search = document.getElementById('searchInput').value.trim();
-        const res = await api.get(`/customers?search=${encodeURIComponent(search)}`);
+        const res = await api.get(`/customers?search=${encodeURIComponent(search)}&deleted=${showingDeleted ? '1' : '0'}`);
         customersList = res.data;
-        document.getElementById('customer-count-badge').textContent = `Total: ${customersList.length} Pelanggan`;
+        document.getElementById('customer-count-badge').textContent = `Total: ${customersList.length} Pelanggan ${showingDeleted ? '(Arsip)' : ''}`;
 
         const tbody = document.getElementById('customers-table-body');
         if (!customersList || customersList.length === 0) {
@@ -258,15 +268,21 @@ async function loadCustomers() {
                 <td class="fw-semibold text-primary">${formatRupiah(c.total_belanja)}</td>
                 <td class="text-center">
                     <div class="btn-group btn-group-sm">
-                        <button onclick="viewCustomerHistory(${c.customer_id})" class="btn btn-outline-info" title="Riwayat Transaksi">
-                            <i class="fa-solid fa-clock-rotate-left"></i>
-                        </button>
-                        <button onclick="openEditCustomer(${c.customer_id})" class="btn btn-outline-warning" title="Edit Data">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                        </button>
-                        <button onclick="deleteCustomer(${c.customer_id}, '${c.nama.replace(/'/g, "\\'")}')" class="btn btn-outline-danger" title="Hapus">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
+                        ${showingDeleted ? `
+                            <button onclick="restoreCustomer(${c.customer_id}, '${c.nama.replace(/'/g, "\\'")}')" class="btn btn-outline-success" title="Pulihkan">
+                                <i class="fa-solid fa-trash-arrow-up me-1"></i> Pulihkan
+                            </button>
+                        ` : `
+                            <button onclick="viewCustomerHistory(${c.customer_id})" class="btn btn-outline-info" title="Riwayat Transaksi">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                            </button>
+                            <button onclick="openEditCustomer(${c.customer_id})" class="btn btn-outline-warning" title="Edit Data">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteCustomer(${c.customer_id}, '${c.nama.replace(/'/g, "\\'")}')" class="btn btn-outline-danger" title="Hapus Lembut">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        `}
                     </div>
                 </td>
             </tr>
@@ -274,6 +290,47 @@ async function loadCustomers() {
 
     } catch (err) {
         showAlert('Gagal memuat pelanggan: ' + err.message, 'danger');
+    }
+}
+
+function toggleDeletedView() {
+    showingDeleted = !showingDeleted;
+    const btn = document.getElementById('btnToggleDeleted');
+    btn.className = showingDeleted ? 'btn btn-warning btn-sm px-3' : 'btn btn-outline-secondary btn-sm px-3';
+    btn.innerHTML = showingDeleted
+        ? '<i class="fa-solid fa-users me-1"></i> Pelanggan Aktif'
+        : '<i class="fa-solid fa-box-archive me-1"></i> Arsip Terhapus';
+    loadCustomers();
+}
+
+async function restoreCustomer(id, name) {
+    if (!confirm(`Pulihkan pelanggan "${name}"?`)) return;
+    try {
+        const res = await api.patch(`/customers/${id}/restore`);
+        showAlert(res.message, 'success');
+        loadCustomers();
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+async function exportCustomers(format) {
+    try {
+        const res = await fetch(`/api/customers/export?format=${format}`, {
+            headers: { 'Authorization': `Bearer ${api.getToken()}` }
+        });
+        if (!res.ok) throw new Error('Gagal mengekspor data pelanggan.');
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `data_pelanggan.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+    } catch (err) {
+        showAlert(err.message, 'danger');
     }
 }
 

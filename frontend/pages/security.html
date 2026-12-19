@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keamanan Akun, Asisten AI & API - SIM Laundry</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="sidebar-overlay"></div>
+<div class="app-wrapper">
+    <div id="sidebar-container"></div>
+    <main class="main-content">
+        <div id="navbar-container"></div>
+        <div class="content-body">
+            <div id="alert-container"></div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Asisten AI, Keamanan Akun &amp; API</h4>
+                    <p class="text-muted small mb-0">Tanya jawab data usaha dengan penyamaran data sensitif, kelola sesi perangkat, kunci API, dan status sistem.</p>
+                </div>
+                <div>
+                    <span class="badge bg-light border px-3 py-2" id="health-status-badge">
+                        <i class="fa-solid fa-heart-pulse me-1"></i> Memeriksa status sistem...
+                    </span>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Kolom Kiri: Asisten AI Konteks Usaha -->
+                <div class="col-12 col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span><i class="fa-solid fa-robot text-primary me-2"></i>Asisten Tanya Jawab Data Usaha</span>
+                            <span class="badge bg-light border" id="ai-quota-badge">Kuota: 30/hari</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted small mb-2">
+                                Ajukan pertanyaan tentang pesanan belum lunas, stok menipis, atau omset usaha Anda. Nomor HP &amp; email otomatis disamarkan sebelum dicatat.
+                            </p>
+                            <form id="aiAskForm" class="mb-3">
+                                <div class="input-group">
+                                    <input type="text" id="ai_question" class="form-control" placeholder="Contoh: Bagaimana stok barang saat ini?" required>
+                                    <button type="submit" class="btn btn-primary px-3"><i class="fa-solid fa-paper-plane me-1"></i> Tanya</button>
+                                </div>
+                            </form>
+
+                            <div class="d-flex flex-wrap gap-1 mb-3">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="quickAsk('Berapa ringkasan pendapatan dan pesanan?')">Ringkasan Omset</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="quickAsk('Cek stok barang yang menipis')">Cek Stok</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="quickAsk('Berapa pesanan yang belum lunas?')">Tagihan Belum Lunas</button>
+                            </div>
+
+                            <div id="ai-answer-box" class="alert alert-info d-none small mb-3"></div>
+
+                            <h6 class="fw-bold small text-muted mb-2">Riwayat Pemanggilan AI Terbaru:</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Pertanyaan (Tersamarkan)</th>
+                                            <th>Token</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ai-history-body">
+                                        <tr><td colspan="3" class="text-center text-muted py-3">Memuat riwayat...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Ganti Sandi & Sesi Aktif -->
+                <div class="col-12 col-lg-6">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <span><i class="fa-solid fa-key text-primary me-2"></i>Ganti Kata Sandi</span>
+                        </div>
+                        <div class="card-body">
+                            <form id="changePwForm" class="row g-2">
+                                <div class="col-md-5">
+                                    <input type="password" id="old_pw" class="form-control form-control-sm" placeholder="Kata sandi lama" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="password" id="new_pw" class="form-control form-control-sm" placeholder="Sandi baru (min 8 huruf+angka)" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" class="btn btn-primary btn-sm w-100">Simpan</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span><i class="fa-solid fa-laptop text-primary me-2"></i>Sesi Perangkat Aktif</span>
+                            <button type="button" onclick="logoutAllDevices()" class="btn btn-outline-danger btn-sm py-0">
+                                Keluar Semua Perangkat
+                            </button>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Perangkat / IP</th>
+                                            <th>Kedaluwarsa</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sessions-body">
+                                        <tr><td colspan="3" class="text-center text-muted py-3">Memuat sesi...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Baris Bawah: API Key, Riwayat Login & Dokumentasi API -->
+                <div class="col-12 col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Riwayat Masuk Akun</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Waktu</th>
+                                            <th>Alamat IP</th>
+                                            <th>Status</th>
+                                            <th>Keterangan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="login-history-body">
+                                        <tr><td colspan="4" class="text-center text-muted py-3">Memuat riwayat...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span><i class="fa-solid fa-code text-primary me-2"></i>Kunci API &amp; Dokumentasi REST</span>
+                        </div>
+                        <div class="card-body">
+                            <form id="apiKeyForm" class="input-group input-group-sm mb-3">
+                                <input type="text" id="api_key_name" class="form-control" placeholder="Nama kunci API (misal: Integrasi Kasir)" required>
+                                <button type="submit" class="btn btn-primary">Buat API Key</button>
+                            </form>
+                            <div id="new-api-key-box" class="alert alert-success d-none small mb-3"></div>
+
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Kunci</th>
+                                            <th>Prefix</th>
+                                            <th>Status</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="api-keys-body"></tbody>
+                                </table>
+                            </div>
+
+                            <details>
+                                <summary class="small fw-bold text-primary" style="cursor:pointer;">Lihat Daftar Endpoint API REST</summary>
+                                <div class="table-responsive mt-2">
+                                    <table class="table table-sm table-bordered mb-0" style="font-size:12px;">
+                                        <thead><tr><th>Method</th><th>Endpoint</th><th>Keterangan</th></tr></thead>
+                                        <tbody id="api-docs-body"></tbody>
+                                    </table>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/layout.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const user = checkAuth(['super_admin', 'tenant_admin', 'pegawai']);
+    if (!user) return;
+
+    initLayout('security');
+    loadHealth();
+    loadSessions();
+    loadLoginHistory();
+    loadApiKeys();
+    loadApiDocs();
+    loadAiHistory();
+
+    document.getElementById('aiAskForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const q = document.getElementById('ai_question').value.trim();
+        if (!q) return;
+        try {
+            const res = await api.post('/system/ai-ask', { question: q });
+            const box = document.getElementById('ai-answer-box');
+            box.innerHTML = `<strong>Jawaban Asisten:</strong><br>${res.data.answer}`;
+            box.classList.remove('d-none');
+            if (res.data.remainingQuota !== undefined) {
+                document.getElementById('ai-quota-badge').textContent = `Sisa Kuota: ${res.data.remainingQuota}/30`;
+            }
+            document.getElementById('ai_question').value = '';
+            loadAiHistory();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const res = await api.post('/auth/change-password', {
+                old_password: document.getElementById('old_pw').value,
+                new_password: document.getElementById('new_pw').value
+            });
+            showAlert(res.message, 'success');
+            document.getElementById('changePwForm').reset();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('apiKeyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const res = await api.post('/system/api-keys', { nama_kunci: document.getElementById('api_key_name').value.trim() });
+            const box = document.getElementById('new-api-key-box');
+            box.innerHTML = `${res.message}<br><code>${res.apiKey}</code>`;
+            box.classList.remove('d-none');
+            document.getElementById('apiKeyForm').reset();
+            loadApiKeys();
+        } catch (err) {
+            showAlert(err.message, 'danger');
+        }
+    });
+});
+
+function quickAsk(text) {
+    document.getElementById('ai_question').value = text;
+    document.getElementById('aiAskForm').dispatchEvent(new Event('submit'));
+}
+
+async function loadHealth() {
+    try {
+        const res = await api.get('/system/health');
+        document.getElementById('health-status-badge').innerHTML =
+            `<i class="fa-solid fa-circle-check text-success me-1"></i> Sistem ${res.status} (${res.tablesCount} Tabel DB)`;
+    } catch (e) {
+        document.getElementById('health-status-badge').innerHTML =
+            '<i class="fa-solid fa-triangle-exclamation text-danger me-1"></i> Gangguan Koneksi DB';
+    }
+}
+
+async function loadSessions() {
+    try {
+        const res = await api.get('/auth/sessions');
+        const tbody = document.getElementById('sessions-body');
+        if (!res.data || res.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada sesi tercatat.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = res.data.map(s => `
+            <tr>
+                <td>
+                    <div class="small fw-semibold">${s.ip_address || '-'}</div>
+                    <div class="text-muted text-truncate" style="max-width:210px; font-size:11px;">${s.user_agent || '-'}</div>
+                </td>
+                <td class="small">${formatDate(s.expires_at)}</td>
+                <td>${s.revoked_at ? '<span class="badge bg-secondary">Berakhir</span>' : '<span class="badge bg-success">Aktif</span>'}</td>
+            </tr>
+        `).join('');
+    } catch (e) { /* skip */ }
+}
+
+async function logoutAllDevices() {
+    if (!confirm('Akhiri seluruh sesi di semua perangkat? Anda akan diminta login kembali.')) return;
+    try {
+        await api.post('/auth/logout-all');
+        api.removeToken();
+        window.location.href = '/login.html?logout=1';
+    } catch (err) {
+        showAlert(err.message, 'danger');
+    }
+}
+
+async function loadLoginHistory() {
+    try {
+        const res = await api.get('/auth/login-history');
+        const tbody = document.getElementById('login-history-body');
+        if (!res.data || res.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada riwayat masuk.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = res.data.map(h => `
+            <tr>
+                <td class="small">${formatDate(h.created_at)}</td>
+                <td class="small">${h.ip_address || '-'}</td>
+                <td><span class="badge ${h.status === 'berhasil' ? 'bg-success' : (h.status === 'terkunci' ? 'bg-danger' : 'bg-warning')}">${h.status}</span></td>
+                <td class="small text-muted">${h.alasan || '-'}</td>
+            </tr>
+        `).join('');
+    } catch (e) { /* skip */ }
+}
+
+async function loadApiKeys() {
+    try {
+        const res = await api.get('/system/api-keys');
+        const tbody = document.getElementById('api-keys-body');
+        if (!res.data || res.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Belum ada API Key.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = res.data.map(k => `
+            <tr>
+                <td class="small fw-semibold">${k.nama_kunci}</td>
+                <td><code>${k.key_prefix}</code></td>
+                <td>${k.revoked_at ? '<span class="badge bg-secondary">Dicabut</span>' : '<span class="badge bg-success">Aktif</span>'}</td>
+                <td>
+                    ${!k.revoked_at ? `<button onclick="revokeKey(${k.api_key_id})" class="btn btn-outline-danger btn-sm py-0">Cabut</button>` : '-'}
+                </td>
+            </tr>
+        `).join('');
+    } catch (e) { /* skip */ }
+}
+
+async function revokeKey(id) {
+    if (!confirm('Cabut kunci API ini?')) return;
+    await api.delete(`/system/api-keys/${id}`);
+    loadApiKeys();
+}
+
+async function loadApiDocs() {
+    try {
+        const res = await api.get('/system/docs');
+        document.getElementById('api-docs-body').innerHTML = res.endpoints.map(ep => `
+            <tr>
+                <td><span class="badge bg-light border">${ep.method}</span></td>
+                <td><code>${ep.path}</code></td>
+                <td>${ep.desc}</td>
+            </tr>
+        `).join('');
+    } catch (e) { /* skip */ }
+}
+
+async function loadAiHistory() {
+    try {
+        const res = await api.get('/system/ai-history');
+        const tbody = document.getElementById('ai-history-body');
+        if (!res.data || res.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-2">Belum ada pertanyaan.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = res.data.map(a => `
+            <tr>
+                <td class="small">${a.prompt_masked}</td>
+                <td class="small">${a.tokens_used}</td>
+                <td><span class="badge ${a.status === 'berhasil' ? 'bg-success' : 'bg-danger'}">${a.status}</span></td>
+            </tr>
+        `).join('');
+    } catch (e) { /* skip */ }
+}
+</script>
+</body>
+</html>

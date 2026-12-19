@@ -1,5 +1,6 @@
 /**
  * Controller Dashboard Tenant & Pegawai
+ * Membaca ringkasan KPI utama dari SQL View v_dashboard_tenant_summary (Fitur 47)
  */
 const db = require('../config/database');
 
@@ -7,62 +8,66 @@ exports.getDashboardStats = async (req, res) => {
     try {
         const tenantId = req.user.tenantId;
 
-        // 1. Total Pelanggan
-        const [[{ totalPelanggan }]] = await db.execute(
-            'SELECT COUNT(*) AS totalPelanggan FROM customers WHERE tenant_id = ?',
-            [tenantId]
-        );
+        let summary = null;
+        try {
+            const [viewRows] = await db.execute(
+                'SELECT * FROM v_dashboard_tenant_summary WHERE tenant_id = ? LIMIT 1',
+                [tenantId]
+            );
+            if (viewRows.length > 0) summary = viewRows[0];
+        } catch (e) {
+            // Fallback bila view belum terpasang
+        }
 
-        // 2. Total Pesanan
-        const [[{ totalPesanan }]] = await db.execute(
-            'SELECT COUNT(*) AS totalPesanan FROM orders WHERE tenant_id = ?',
-            [tenantId]
-        );
+        let totalPelanggan, totalPesanan, pesananProses, pesananSelesai, totalPendapatan, totalPengeluaran;
 
-        // 3. Pesanan Sedang Diproses
-        const [[{ pesananProses }]] = await db.execute(
-            `SELECT COUNT(*) AS pesananProses FROM orders 
-             WHERE tenant_id = ? AND status_pesanan IN ('Diproses', 'Dicuci', 'Dikeringkan', 'Disetrika')`,
-            [tenantId]
-        );
+        if (summary) {
+            totalPelanggan = summary.total_pelanggan;
+            totalPesanan = summary.total_pesanan;
+            pesananProses = summary.pesanan_proses;
+            pesananSelesai = summary.pesanan_selesai;
+            totalPendapatan = summary.total_pendapatan;
+            totalPengeluaran = summary.total_pengeluaran;
+        } else {
+            ([[{ totalPelanggan }]] = await db.execute('SELECT COUNT(*) AS totalPelanggan FROM customers WHERE tenant_id = ? AND deleted_at IS NULL', [tenantId]));
+            ([[{ totalPesanan }]] = await db.execute('SELECT COUNT(*) AS totalPesanan FROM orders WHERE tenant_id = ?', [tenantId]));
+            ([[{ pesananProses }]] = await db.execute(`SELECT COUNT(*) AS pesananProses FROM orders WHERE tenant_id = ? AND status_pesanan IN ('Menunggu','Diproses','Dicuci','Dikeringkan','Disetrika')`, [tenantId]));
+            ([[{ pesananSelesai }]] = await db.execute(`SELECT COUNT(*) AS pesananSelesai FROM orders WHERE tenant_id = ? AND status_pesanan IN ('Siap Diambil','Selesai')`, [tenantId]));
+            ([[{ totalPendapatan }]] = await db.execute('SELECT COALESCE(SUM(jumlah_bayar), 0) AS totalPendapatan FROM payments WHERE tenant_id = ?', [tenantId]));
+            ([[{ totalPengeluaran }]] = await db.execute('SELECT COALESCE(SUM(jumlah_biaya), 0) AS totalPengeluaran FROM expenses WHERE tenant_id = ?', [tenantId]));
+        }
 
-        // 4. Pesanan Selesai
-        const [[{ pesananSelesai }]] = await db.execute(
-            `SELECT COUNT(*) AS pesananSelesai FROM orders 
-             WHERE tenant_id = ? AND status_pesanan = 'Selesai'`,
-            [tenantId]
-        );
-
-        // 5. Total Pendapatan
-        const [[{ totalPendapatan }]] = await db.execute(
-            'SELECT COALESCE(SUM(jumlah_bayar), 0) AS totalPendapatan FROM payments WHERE tenant_id = ?',
-            [tenantId]
-        );
-
-        // 6. Total Pengeluaran
-        const [[{ totalPengeluaran }]] = await db.execute(
-            'SELECT COALESCE(SUM(jumlah_biaya), 0) AS totalPengeluaran FROM expenses WHERE tenant_id = ?',
-            [tenantId]
-        );
-
-        // 7. Cek Stok Menipis (Inventaris)
+        // Cek Stok Menipis (Inventaris)
         const [[{ stokMenipis }]] = await db.execute(
             'SELECT COUNT(*) AS stokMenipis FROM inventories WHERE tenant_id = ? AND stok <= stok_minimal',
             [tenantId]
         );
 
-        // 8. 5 Pesanan Terbaru
-        const [recentOrders] = await db.execute(
-            `SELECT o.*, c.nama AS nama_pelanggan, c.no_telp, u.nama AS nama_kasir 
-             FROM orders o 
-             JOIN customers c ON o.customer_id = c.customer_id 
-             JOIN users u ON o.user_id = u.user_id 
-             WHERE o.tenant_id = ? 
-             ORDER BY o.order_id DESC LIMIT 5`,
-            [tenantId]
-        );
+        // 5 Pesanan Terbaru dari View v_order_rekap_lengkap atau fallback JOIN
+        let recentOrders;
+        try {
+            const [vOrders] = await db.execute(
+                `SELECT v.*, v.telp_pelanggan AS no_telp
+                 FROM v_order_rekap_lengkap v
+                 WHERE v.tenant_id = ?
+                 ORDER BY v.order_id DESC LIMIT 5`,
+                [tenantId]
+            );
+            recentOrders = vOrders;
+        } catch (e) {
+            const [jOrders] = await db.execute(
+                `SELECT o.*, c.nama AS nama_pelanggan, c.no_telp, u.nama AS nama_kasir 
+                 FROM orders o 
+                 JOIN customers c ON o.customer_id = c.customer_id 
+                 JOIN users u ON o.user_id = u.user_id 
+                 WHERE o.tenant_id = ? 
+                 ORDER BY o.order_id DESC LIMIT 5`,
+                [tenantId]
+            );
+            recentOrders = jOrders;
+        }
 
-        // 9. Data Grafik 7 Hari Terakhir
+        // Data Grafik 7 Hari Terakhir
         const chartLabels = [];
         const chartOrders = [];
         const chartIncome = [];
@@ -75,14 +80,12 @@ exports.getDashboardStats = async (req, res) => {
 
             chartLabels.push(dateDisplay);
 
-            // Hitung order harian
             const [[{ orderCount }]] = await db.execute(
                 'SELECT COUNT(*) AS orderCount FROM orders WHERE tenant_id = ? AND DATE(tanggal_masuk) = ?',
                 [tenantId, dateStr]
             );
             chartOrders.push(orderCount);
 
-            // Hitung pendapatan harian
             const [[{ incomeSum }]] = await db.execute(
                 'SELECT COALESCE(SUM(jumlah_bayar), 0) AS incomeSum FROM payments WHERE tenant_id = ? AND DATE(tanggal_bayar) = ?',
                 [tenantId, dateStr]
@@ -113,7 +116,6 @@ exports.getDashboardStats = async (req, res) => {
                 }
             }
         });
-
     } catch (err) {
         console.error('Error getDashboardStats:', err);
         return res.status(500).json({
@@ -122,4 +124,3 @@ exports.getDashboardStats = async (req, res) => {
         });
     }
 };
-

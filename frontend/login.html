@@ -17,7 +17,7 @@
             padding: 20px;
         }
         .login-wrapper {
-            max-width: 820px;
+            max-width: 840px;
             width: 100%;
             background: #ffffff;
             border-radius: 14px;
@@ -62,12 +62,12 @@
         <div class="pt-4 border-top border-light border-opacity-25 small opacity-75">
             <div class="mb-1"><i class="fa-solid fa-check me-2"></i>Data tiap toko terpisah aman</div>
             <div class="mb-1"><i class="fa-solid fa-check me-2"></i>Hitung tarif &amp; cetak nota otomatis</div>
-            <div><i class="fa-solid fa-check me-2"></i>Laporan pendapatan &amp; laba bersih</div>
+            <div><i class="fa-solid fa-check me-2"></i>Keamanan sesi, audit &amp; laporan</div>
         </div>
     </div>
 
     <!-- Sisi Kanan: Form Login -->
-    <div class="col-12 col-md-7 p-4 p-md-4">
+    <div class="col-12 col-md-7 p-4">
         <h5 class="fw-bold mb-1">Masuk ke Sistem</h5>
         <p class="text-muted small mb-3">Masukkan email dan kata sandi akun Anda.</p>
 
@@ -79,18 +79,26 @@
                 <input type="email" class="form-control" id="email" placeholder="contoh@email.com" required>
             </div>
 
-            <div class="mb-3">
-                <label for="password" class="form-label fw-semibold small">Password</label>
+            <div class="mb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label for="password" class="form-label fw-semibold small mb-1">Password</label>
+                    <a href="#" class="small text-decoration-none" data-bs-toggle="modal" data-bs-target="#modalForgot">Lupa kata sandi?</a>
+                </div>
                 <input type="password" class="form-control" id="password" placeholder="Masukkan password" required>
             </div>
 
-            <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-2 fw-semibold">
+            <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-2 fw-semibold mt-2">
                 Masuk
             </button>
         </form>
 
+        <div class="text-center mt-3 small text-muted">
+            Punya usaha laundry baru?
+            <a href="#" class="fw-semibold text-decoration-none" data-bs-toggle="modal" data-bs-target="#modalRegister">Daftarkan Usaha Sekarang</a>
+        </div>
+
         <!-- Akun Demo -->
-        <div class="mt-4 pt-3 border-top">
+        <div class="mt-3 pt-3 border-top">
             <div class="small fw-semibold text-muted mb-2">Akun Demo (klik email untuk isi otomatis):</div>
             <table class="table table-sm table-bordered demo-table mb-1">
                 <tbody>
@@ -113,6 +121,79 @@
                 </tbody>
             </table>
             <div class="text-muted" style="font-size: 12px;">Password semua akun demo: <code>admin123</code></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Daftar Usaha Baru -->
+<div class="modal fade" id="modalRegister" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="registerForm" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Daftarkan Usaha Laundry Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="reg-alert"></div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Nama Usaha Laundry *</label>
+                    <input type="text" id="reg_laundry" class="form-control" placeholder="Contoh: Harum Clean Laundry" required>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">Nama Pemilik *</label>
+                        <input type="text" id="reg_nama" class="form-control" required>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">No. Telepon</label>
+                        <input type="text" id="reg_telp" class="form-control" placeholder="0812...">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Alamat Usaha</label>
+                    <input type="text" id="reg_alamat" class="form-control">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Email Login *</label>
+                    <input type="email" id="reg_email" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Kata Sandi *</label>
+                    <input type="password" id="reg_password" class="form-control" minlength="8" placeholder="Minimal 8 karakter (huruf & angka)" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Daftar Akun</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Lupa Kata Sandi (Token Sekali Pakai) -->
+<div class="modal fade" id="modalForgot" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Pemulihan Kata Sandi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="forgot-alert"></div>
+                <form id="forgotForm" class="mb-3 pb-3 border-bottom">
+                    <label class="form-label small fw-semibold">1. Minta Token Reset Sekali Pakai</label>
+                    <div class="input-group input-group-sm">
+                        <input type="email" id="forgot_email" class="form-control" placeholder="Masukkan email akun Anda" required>
+                        <button type="submit" class="btn btn-primary">Buat Token</button>
+                    </div>
+                </form>
+                <form id="resetForm">
+                    <label class="form-label small fw-semibold">2. Masukkan Token &amp; Kata Sandi Baru</label>
+                    <input type="text" id="reset_token" class="form-control form-control-sm mb-2" placeholder="Tempel token reset di sini" required>
+                    <input type="password" id="reset_password" class="form-control form-control-sm mb-2" placeholder="Kata sandi baru (min. 8 karakter, huruf & angka)" required>
+                    <button type="submit" class="btn btn-success btn-sm w-100">Simpan Kata Sandi Baru</button>
+                </form>
+            </div>
         </div>
     </div>
 </div>
@@ -160,6 +241,58 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
         showAlert(err.message || 'Login gagal. Periksa kembali email dan password Anda.', 'danger');
         btn.disabled = false;
         btn.textContent = 'Masuk';
+    }
+});
+
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    try {
+        const res = await api.post('/auth/register', {
+            nama_laundry: document.getElementById('reg_laundry').value.trim(),
+            nama: document.getElementById('reg_nama').value.trim(),
+            no_telp: document.getElementById('reg_telp').value.trim(),
+            alamat_laundry: document.getElementById('reg_alamat').value.trim(),
+            email: document.getElementById('reg_email').value.trim(),
+            password: document.getElementById('reg_password').value
+        });
+        showAlert(res.message, 'success');
+        bootstrap.Modal.getInstance(document.getElementById('modalRegister')).hide();
+        document.getElementById('email').value = document.getElementById('reg_email').value.trim();
+        document.getElementById('registerForm').reset();
+    } catch (err) {
+        showAlert(err.message, 'danger', 'reg-alert');
+    }
+});
+
+document.getElementById('forgotForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    try {
+        const res = await api.post('/auth/forgot-password', {
+            email: document.getElementById('forgot_email').value.trim()
+        });
+        let msg = res.message;
+        if (res.resetToken) {
+            document.getElementById('reset_token').value = res.resetToken;
+            msg += `<br><strong>Token:</strong> <code>${res.resetToken}</code>`;
+        }
+        showAlert(msg, 'info', 'forgot-alert');
+    } catch (err) {
+        showAlert(err.message, 'danger', 'forgot-alert');
+    }
+});
+
+document.getElementById('resetForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    try {
+        const res = await api.post('/auth/reset-password', {
+            token: document.getElementById('reset_token').value.trim(),
+            new_password: document.getElementById('reset_password').value
+        });
+        showAlert(res.message, 'success');
+        bootstrap.Modal.getInstance(document.getElementById('modalForgot')).hide();
+        document.getElementById('resetForm').reset();
+    } catch (err) {
+        showAlert(err.message, 'danger', 'forgot-alert');
     }
 });
 </script>

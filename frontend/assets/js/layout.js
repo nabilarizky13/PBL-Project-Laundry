@@ -33,6 +33,9 @@ function initLayout(activeMenu = 'dashboard') {
                 <a class="nav-link ${activeMenu === 'super_logs' ? 'active' : ''}" href="/pages/superadmin/logs.html">
                     <i class="fa-solid fa-clock-rotate-left"></i> Aktivitas Sistem
                 </a>
+                <a class="nav-link ${activeMenu === 'security' ? 'active' : ''}" href="/pages/security.html">
+                    <i class="fa-solid fa-shield-halved"></i> Keamanan, AI &amp; API
+                </a>
             `;
         } else {
             navLinks = `
@@ -74,6 +77,9 @@ function initLayout(activeMenu = 'dashboard') {
                 <a class="nav-link ${activeMenu === 'notifications' ? 'active' : ''}" href="/pages/notifications.html">
                     <i class="fa-solid fa-bell"></i> Notifikasi
                     <span class="badge bg-danger ms-auto rounded-pill d-none" id="sidebar-notif-badge">0</span>
+                </a>
+                <a class="nav-link ${activeMenu === 'security' ? 'active' : ''}" href="/pages/security.html">
+                    <i class="fa-solid fa-robot"></i> Asisten AI &amp; Keamanan
                 </a>
             `;
 

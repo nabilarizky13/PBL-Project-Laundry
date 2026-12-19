@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "db:setup": "node scripts/setupDatabase.js",
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [
     "laundry",

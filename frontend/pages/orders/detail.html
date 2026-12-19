@@ -144,6 +144,18 @@
                             </form>
                         </div>
                     </div>
+
+                    <!-- Linimasa Riwayat Status Pesanan -->
+                    <div class="card">
+                        <div class="card-header bg-white">
+                            <span class="fw-bold"><i class="fa-solid fa-timeline text-primary me-2"></i>Riwayat Perubahan Status</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="list-group list-group-flush" id="dt-status-history-body">
+                                <div class="p-3 text-center text-muted small">Memuat riwayat status...</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -272,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function loadOrderDetail() {
     try {
         const res = await api.get(`/orders/${currentOrderId}`);
-        const { order, items, payment } = res.data;
+        const { order, items, payment, statusHistories } = res.data;
         currentOrderData = order;
         currentTotalBill = parseFloat(order.total_biaya);
 
@@ -352,6 +364,22 @@ async function loadOrderDetail() {
                     </button>
                 </div>
             `;
+        }
+
+        // Render Linimasa Riwayat Status
+        const histBox = document.getElementById('dt-status-history-body');
+        if (!statusHistories || statusHistories.length === 0) {
+            histBox.innerHTML = '<div class="p-3 text-center text-muted small">Belum ada riwayat perubahan status.</div>';
+        } else {
+            histBox.innerHTML = statusHistories.map(h => `
+                <div class="list-group-item py-2 px-3 small">
+                    <div class="d-flex justify-content-between">
+                        <strong>${h.status_baru}</strong>
+                        <span class="text-muted">${formatDate(h.created_at)}</span>
+                    </div>
+                    <div class="text-muted">${h.catatan || '-'} (${h.nama_user || 'Sistem'})</div>
+                </div>
+            `).join('');
         }
 
     } catch (err) {

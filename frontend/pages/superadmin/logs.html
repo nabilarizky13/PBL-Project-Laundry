@@ -19,10 +19,17 @@
 
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
                 <div>
-                    <h5 class="fw-bold mb-1">Log Aktivitas Sistem</h5>
-                    <p class="text-muted small mb-0">Catatan riwayat login, transaksi, dan aktivitas pengguna.</p>
+                    <h5 class="fw-bold mb-1">Log Aktivitas &amp; Audit Rantai Hash</h5>
+                    <p class="text-muted small mb-0">Catatan riwayat aktivitas pengguna serta audit perubahan data nilai lama/baru.</p>
+                </div>
+                <div>
+                    <button type="button" onclick="verifyAuditChain()" class="btn btn-outline-primary btn-sm">
+                        <i class="fa-solid fa-shield-check me-1"></i> Verifikasi Rantai Hash Audit
+                    </button>
                 </div>
             </div>
+
+            <div id="audit-verify-alert" class="alert d-none small mb-3"></div>
 
             <!-- Filter Box -->
             <div class="card mb-3">
@@ -155,6 +162,23 @@ async function loadLogs() {
 
     } catch (err) {
         showAlert('Gagal memuat log: ' + err.message, 'danger');
+    }
+}
+
+async function verifyAuditChain() {
+    try {
+        const res = await api.get('/system/audit-verify');
+        const box = document.getElementById('audit-verify-alert');
+        box.classList.remove('d-none', 'alert-success', 'alert-danger');
+        if (res.intact) {
+            box.classList.add('alert-success');
+            box.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i> <strong>Rantai Hash Audit Utuh:</strong> Seluruh ${res.totalRecords} catatan audit terhubung valid (SHA-256).`;
+        } else {
+            box.classList.add('alert-danger');
+            box.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Terdeteksi ${res.brokenLinks.length} rantai hash audit tidak cocok!`;
+        }
+    } catch (err) {
+        showAlert(err.message, 'danger');
     }
 }
 

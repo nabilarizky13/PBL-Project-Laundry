@@ -1,8 +1,8 @@
 /**
- * Controller Pesanan Laundry (Orders & Order Details)
+ * Controller Pesanan Laundry (Orders, Order Details, Idempotency & Stored Procedure)
  */
 const db = require('../config/database');
-const { logActivity, createNotification, generateOrderCode } = require('../utils/helpers');
+const { logActivity, createNotification, generateOrderCode, recordAudit } = require('../utils/helpers');
 const { verifyTenantOwnership } = require('../middleware/authMiddleware');
 
 exports.getNextCode = async (req, res) => {
@@ -67,7 +67,6 @@ exports.getOrderDetail = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Pesanan tidak ditemukan atau akses ditolak.' });
         }
 
-        // Ambil info order
         const [orders] = await db.execute(
             `SELECT o.*, c.nama AS nama_pelanggan, c.no_telp, c.alamat, u.nama AS nama_kasir, t.nama_laundry, t.alamat_laundry, t.no_telp AS tenant_telp 
              FROM orders o 
@@ -79,7 +78,6 @@ exports.getOrderDetail = async (req, res) => {
         );
         const order = orders[0];
 
-        // Ambil rincian item
         const [items] = await db.execute(
             `SELECT od.*, s.nama_layanan, s.satuan 
              FROM order_details od 
@@ -88,7 +86,6 @@ exports.getOrderDetail = async (req, res) => {
             [id]
         );
 
-        // Ambil rincian pembayaran
         const [payments] = await db.execute(
             `SELECT p.*, u.nama AS nama_penerima 
              FROM payments p 
@@ -98,12 +95,28 @@ exports.getOrderDetail = async (req, res) => {
             [id]
         );
 
+        let statusHistories = [];
+        try {
+            const [histRows] = await db.execute(
+                `SELECT h.*, u.nama AS nama_user
+                 FROM order_status_histories h
+                 LEFT JOIN users u ON h.user_id = u.user_id
+                 WHERE h.order_id = ?
+                 ORDER BY h.history_id ASC`,
+                [id]
+            );
+            statusHistories = histRows;
+        } catch (e) {
+            // Abaikan jika tabel order_status_histories belum dimigrasi
+        }
+
         return res.json({
             success: true,
             data: {
                 order,
                 items,
-                payment: payments[0] || null
+                payment: payments[0] || null,
+                statusHistories
             }
         });
     } catch (err) {
@@ -122,11 +135,34 @@ exports.createOrder = async (req, res) => {
             tanggal_selesai,
             catatan,
             items,
+            diskon,
             payment_choice,
             metode_bayar,
             jumlah_bayar,
-            kembalian
+            kembalian,
+            idempotency_key
         } = req.body;
+
+        const idemKey = (idempotency_key || req.headers['x-idempotency-key'] || '').trim() || null;
+
+        // Cek idempotensi agar klik ganda tidak menghasilkan dokumen ganda (Fitur 41)
+        if (idemKey) {
+            try {
+                const [dup] = await connection.execute(
+                    'SELECT order_id, kode_order FROM orders WHERE idempotency_key = ? AND tenant_id = ? LIMIT 1',
+                    [idemKey, tenantId]
+                );
+                if (dup.length > 0) {
+                    return res.json({
+                        success: true,
+                        message: `Pesanan ${dup[0].kode_order} sudah tercatat sebelumnya (idempoten).`,
+                        orderId: dup[0].order_id,
+                        kodeOrder: dup[0].kode_order,
+                        duplicate: true
+                    });
+                }
+            } catch (e) { /* skip if column missing */ }
+        }
 
         if (!customer_id || !items || !Array.isArray(items) || items.length === 0) {
             return res.status(400).json({ success: false, message: 'Pelanggan dan minimal 1 item layanan harus diisi.' });
@@ -139,7 +175,6 @@ exports.createOrder = async (req, res) => {
 
         await connection.beginTransaction();
 
-        // 1. Validasi items & kalkulasi total tagihan server-side
         let calculatedTotal = 0;
         const validItems = [];
 
@@ -173,32 +208,34 @@ exports.createOrder = async (req, res) => {
             throw new Error('Tidak ada layanan cucian yang valid.');
         }
 
-        // 2. Buat nomor order otomatis
+        const nominalDiskon = Math.max(0, Math.min(calculatedTotal, parseFloat(diskon || 0) || 0));
+        const finalTotal = Math.round((calculatedTotal - nominalDiskon) * 100) / 100;
+
         const kodeOrder = await generateOrderCode(tenantId);
         const statusPesanan = 'Menunggu';
         const statusPembayaran = (payment_choice === 'now') ? 'Lunas' : 'Belum Lunas';
 
-        // 3. Simpan ke tabel orders
         const [orderResult] = await connection.execute(
             `INSERT INTO orders 
-             (tenant_id, customer_id, user_id, kode_order, tanggal_masuk, tanggal_selesai, status_pesanan, status_pembayaran, total_biaya, catatan, created_at) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+             (tenant_id, customer_id, user_id, kode_order, idempotency_key, tanggal_masuk, tanggal_selesai, status_pesanan, status_pembayaran, diskon, total_biaya, catatan, created_at) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
             [
                 tenantId,
                 customer_id,
                 userId,
                 kodeOrder,
+                idemKey,
                 tanggal_masuk || new Date(),
                 tanggal_selesai || null,
                 statusPesanan,
                 statusPembayaran,
-                calculatedTotal,
+                nominalDiskon,
+                finalTotal,
                 catatan ? catatan.trim() : ''
             ]
         );
         const orderId = orderResult.insertId;
 
-        // 4. Simpan ke tabel order_details
         for (const vi of validItems) {
             await connection.execute(
                 `INSERT INTO order_details 
@@ -208,9 +245,17 @@ exports.createOrder = async (req, res) => {
             );
         }
 
-        // 5. Catat Pembayaran jika Bayar Sekarang
+        // Catat status awal di order_status_histories
+        try {
+            await connection.execute(
+                `INSERT INTO order_status_histories (order_id, user_id, status_lama, status_baru, catatan, created_at)
+                 VALUES (?, ?, NULL, ?, 'Pesanan baru dibuat', NOW())`,
+                [orderId, userId, statusPesanan]
+            );
+        } catch (e) { /* skip if table missing */ }
+
         if (payment_choice === 'now') {
-            const jmlBayar = parseFloat(jumlah_bayar) || calculatedTotal;
+            const jmlBayar = parseFloat(jumlah_bayar) || finalTotal;
             const kmbln = parseFloat(kembalian) || 0;
             await connection.execute(
                 `INSERT INTO payments 
@@ -220,19 +265,26 @@ exports.createOrder = async (req, res) => {
             );
         }
 
-        // 6. Buat Notifikasi & Catat Log
-        await createNotification(tenantId, `Pesanan baru ${kodeOrder} telah didaftarkan ke sistem.`, 'Pesanan Baru', customer_id, orderId);
-        await logActivity(tenantId, userId, 'Buat Pesanan Baru', `Order ${kodeOrder} senilai Rp ${calculatedTotal.toLocaleString('id-ID')} (${statusPembayaran})`);
+        await recordAudit({
+            tenantId,
+            userId,
+            namaTabel: 'orders',
+            recordId: orderId,
+            aksi: 'INSERT',
+            nilaiBaru: { kodeOrder, total: finalTotal, statusPembayaran }
+        }, connection);
 
         await connection.commit();
 
-        return res.json({
+        await createNotification(tenantId, `Pesanan baru ${kodeOrder} telah didaftarkan ke sistem.`, 'Pesanan Baru', customer_id, orderId);
+        await logActivity(tenantId, userId, 'Buat Pesanan Baru', `Order ${kodeOrder} senilai Rp ${finalTotal.toLocaleString('id-ID')} (${statusPembayaran})`);
+
+        return res.status(201).json({
             success: true,
             message: `Pesanan ${kodeOrder} berhasil dibuat.`,
             orderId,
             kodeOrder
         });
-
     } catch (err) {
         await connection.rollback();
         console.error('Error createOrder:', err);
@@ -243,6 +295,7 @@ exports.createOrder = async (req, res) => {
 };
 
 exports.updateStatus = async (req, res) => {
+    const connection = await db.getConnection();
     try {
         const tenantId = req.user.tenantId;
         const userId = req.user.userId;
@@ -259,13 +312,30 @@ exports.updateStatus = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Akses tidak sah.' });
         }
 
-        const [orders] = await db.execute('SELECT kode_order, customer_id FROM orders WHERE order_id = ?', [id]);
+        const [orders] = await connection.execute('SELECT kode_order, customer_id, status_pesanan FROM orders WHERE order_id = ?', [id]);
         const ord = orders[0];
 
-        await db.execute(
-            'UPDATE orders SET status_pesanan = ? WHERE order_id = ? AND tenant_id = ?',
-            [status_pesanan, id, tenantId]
-        );
+        let procMsg = `Status pesanan berhasil diperbarui menjadi ${status_pesanan}.`;
+
+        // Panggil Stored Procedure sp_ubah_status_order jika tersedia (Fitur 64 & 65)
+        try {
+            await connection.query(
+                'CALL sp_ubah_status_order(?, ?, ?, ?, ?, @p_code, @p_msg)',
+                [id, tenantId, userId, status_pesanan, catatan_status || '']
+            );
+            const [outRows] = await connection.query('SELECT @p_code AS code, @p_msg AS msg');
+            if (outRows[0]?.msg) procMsg = outRows[0].msg;
+        } catch (spErr) {
+            // Jika stored procedure menolak lewat SIGNAL SQLSTATE '45000'
+            if (spErr.sqlState === '45000') {
+                return res.status(400).json({ success: false, message: spErr.message });
+            }
+            // Fallback bila database belum memakai prosedur
+            await connection.execute(
+                'UPDATE orders SET status_pesanan = ? WHERE order_id = ? AND tenant_id = ?',
+                [status_pesanan, id, tenantId]
+            );
+        }
 
         const tipeNotif = ['Siap Diambil', 'Selesai'].includes(status_pesanan) ? 'Siap Diambil' : 'Proses';
         const msg = `Pesanan ${ord.kode_order} status berubah menjadi: ${status_pesanan}. ${catatan_status || ''}`;
@@ -273,9 +343,11 @@ exports.updateStatus = async (req, res) => {
         await createNotification(tenantId, msg.trim(), tipeNotif, ord.customer_id, id);
         await logActivity(tenantId, userId, 'Update Status Pesanan', `Pesanan ${ord.kode_order} diubah ke: ${status_pesanan}`);
 
-        return res.json({ success: true, message: `Status pesanan berhasil diperbarui menjadi ${status_pesanan}.` });
+        return res.json({ success: true, message: procMsg });
     } catch (err) {
         return res.status(500).json({ success: false, message: err.message });
+    } finally {
+        connection.release();
     }
 };
 
@@ -290,6 +362,13 @@ exports.deleteOrder = async (req, res) => {
         }
 
         await db.execute('DELETE FROM orders WHERE order_id = ? AND tenant_id = ?', [id, tenantId]);
+        await recordAudit({
+            tenantId,
+            userId: req.user.userId,
+            namaTabel: 'orders',
+            recordId: id,
+            aksi: 'DELETE'
+        });
         await logActivity(tenantId, req.user.userId, 'Hapus Pesanan', `Menghapus pesanan ID #${id}`);
 
         return res.json({ success: true, message: 'Pesanan berhasil dihapus.' });
@@ -297,4 +376,3 @@ exports.deleteOrder = async (req, res) => {
         return res.status(500).json({ success: false, message: err.message });
     }
 };
-

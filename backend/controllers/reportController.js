@@ -129,3 +129,30 @@ exports.exportCSV = async (req, res) => {
     }
 };
 
+// Analitik Tren Bulanan dengan Window Function & Rata-rata Bergerak (Fitur 48, 106, 107)
+exports.getPeriodComparison = async (req, res) => {
+    try {
+        const tenantId = req.user.tenantId;
+        const [rows] = await db.execute(
+            `SELECT periode, total_order, total_omset,
+                    SUM(total_omset) OVER (ORDER BY periode) AS omset_kumulatif,
+                    LAG(total_omset) OVER (ORDER BY periode) AS omset_bulan_lalu,
+                    AVG(total_omset) OVER (ORDER BY periode ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS moving_avg_3_bulan
+             FROM (
+                SELECT DATE_FORMAT(tanggal_masuk, '%Y-%m') AS periode,
+                       COUNT(*) AS total_order,
+                       COALESCE(SUM(total_biaya), 0) AS total_omset
+                FROM orders
+                WHERE tenant_id = ?
+                GROUP BY DATE_FORMAT(tanggal_masuk, '%Y-%m')
+             ) sub
+             ORDER BY periode ASC`,
+            [tenantId]
+        );
+        return res.json({ success: true, data: rows });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+

@@ -6,7 +6,7 @@ const { authenticateToken, requireTenantAdmin } = require('../middleware/authMid
 router.use(authenticateToken, requireTenantAdmin);
 
 router.get('/financial', reportController.getFinancialReport);
+router.get('/comparison', reportController.getPeriodComparison);
 router.get('/export-csv', reportController.exportCSV);
 
 module.exports = router;
-
